@@ -10,5 +10,5 @@ export const metadata:Metadata={title:"Set up your calling number",robots:{index
 export default async function OnboardingPage() {
   const {userId}=await auth();if(!userId)redirect("/sign-in?redirect_url=%2Fonboarding");
   if(await isApprovedOperator(userId))redirect("/console/numbers");
-  return <><header className="shell number-onboarding-header"><BrandMark/><div><Link href="/">Main site</Link><UserButton/></div></header><NumberOnboarding/></>;
+  return <><header className="shell number-onboarding-header"><BrandMark/><div><Link href="/">Main site</Link><Link href="/account/data">Your data</Link><UserButton/></div></header><NumberOnboarding/></>;
 }

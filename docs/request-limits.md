@@ -15,6 +15,8 @@ tracking, client-controlled limit or owner exemption.
 | Business profile changes | 30 / hour |
 | Checkout or billing portal (separate buckets) | 10 / 10 minutes |
 | Contact import preview/import | 20 / 10 minutes |
+| Account data request changes | 10 / hour |
+| Owner data request reviews | 60 / hour |
 | Do Not Call changes | 60 / 10 minutes |
 
 Limits run after session/origin checks and before request parsing or external

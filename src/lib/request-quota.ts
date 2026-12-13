@@ -2,6 +2,8 @@ import 'server-only';
 import {reviewDatabase} from '@/lib/review-db';
 import {voiceJson} from '@/lib/voice-responses';
 export const requestLimits={
+  'data-request':{limit:10,seconds:3600},
+  'data-review':{limit:60,seconds:3600},
   'voice-token':{limit:60,seconds:300},
   'incoming-token':{limit:60,seconds:300},
   'call-quote':{limit:30,seconds:60},

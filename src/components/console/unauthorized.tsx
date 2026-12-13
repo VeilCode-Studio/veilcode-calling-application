@@ -13,6 +13,7 @@ export function Unauthorized() {
       <h1>Signed in.<br/><em>Not yet authorized.</em></h1>
       <p>Your account is ready for setup. Add your business details and request your own calling number while your calling access is reviewed.</p>
       <Button asChild><Link href="/onboarding">Set up your calling number</Link></Button>
+      <Button asChild variant="outline"><Link href="/account/data">Your data requests</Link></Button>
       <SignOutButton><Button type="button" className="vc-button vc-button-primary vc-button-md">Sign out</Button></SignOutButton>
     </main>
   </div>;

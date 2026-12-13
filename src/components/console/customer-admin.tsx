@@ -1,4 +1,5 @@
 "use client";
+import {DataRequestQueue} from '@/components/console/data-requests';
 import {Badge} from '@/components/ui/badge';
 import {WorkspaceSkeleton} from '@/components/console/workspace-skeleton';
 import Link from "next/link";
@@ -23,6 +24,7 @@ export function CustomerAdmin(){
   function open(customer:AccessCustomer){setSelected(customer);setAction(customer.access.status==="approved" ? "suspended" : "approved");setNote("");setDialogError("");}
   async function save(event:React.FormEvent){event.preventDefault();if(!selected)return;setBusy(true);setDialogError("");try{const response=await fetch("/api/access/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({operatorId:selected.operatorId,status:action,revision:selected.access.revision,note})});const data=await response.json();if(!response.ok)throw new Error(data.error || "Review could not be saved.");await load();setSelected(null);}catch(error){setDialogError((error as Error).message);}finally{setBusy(false);}}
   return <main className="shell number-setup-page billing-page customer-admin-page"><div className="number-page-heading"><div><p className="dialer-eyebrow">OWNER / CUSTOMER ACCESS</p><h1>Customer access</h1><p>Review each business before opening its workspace. Number approval and payments remain separate.</p></div><Button asChild variant="info-soft"><Link href="/console/numbers/review">Number requests<ArrowUpRight aria-hidden="true"/></Link></Button></div>
+    <DataRequestQueue/>
     {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
     {!loading&&!error&&<ReviewMetrics items={[{label:'Accounts in this list',count:customers.length,detail:'Latest 100 requests'},{label:'Awaiting review',count:customers.filter(item=>item.access.status==='pending').length,detail:'Ready for your decision'},{label:'Approved accounts',count:customers.filter(item=>item.access.status==='approved').length,detail:'Workspace access granted'}]}/>}
     <div className="billing-toolbar admin-review-toolbar"><p>Latest 100 requests · Pending reviews first</p><Button variant="info-soft" disabled={loading} onClick={()=>{setLoading(true);void load().catch(error=>setError((error as Error).message)).finally(()=>setLoading(false));}}><RefreshCw aria-hidden="true"/>Refresh</Button></div>

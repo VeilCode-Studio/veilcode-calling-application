@@ -140,3 +140,10 @@ status content. Style all surfaces with console theme tokens. See
 Reuse shadcn Sheet, Card, Input, Textarea, Label, Badge, AlertDialog and Button.
 Contact row actions use the existing DropdownMenu to avoid extra icon clutter.
 No new sidebar route. Confirmation and a reason are required to restore calling.
+
+## Assisted data requests
+
+Reuse shadcn Card, Accordion, Select, Label, Input, Textarea, Checkbox, Badge,
+AlertDialog, Dialog, Skeleton and Button. The customer review queue expands inside
+Customer access. Your data is an account-menu link with a session-only page so
+calling approval does not block privacy requests. No new sidebar section.
