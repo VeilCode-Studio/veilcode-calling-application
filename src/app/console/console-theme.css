@@ -407,3 +407,95 @@
  .workspace-shell .followups-empty h2 { font-size:23px; }
  .workspace-shell .followups-page .contact-actions [data-slot="button"] { min-height:44px; }
 }
+
+/* Address book search and owner review queues. */
+.workspace-shell .contacts-search { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding:16px; background:var(--card); border:1px solid var(--border); border-radius:14px; }
+.workspace-shell .contacts-search > div { flex:1; min-width:200px; }
+.workspace-shell .contacts-search [data-slot="input"] { background:#f6f9f8; box-shadow:none; min-height:46px; border-color:#dde6e1; padding-left:42px; }
+.workspace-shell .contacts-search > [data-slot="button"] { min-height:46px; padding-inline:20px; }
+.workspace-shell .review-summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+.workspace-shell .review-summary-card { padding-block:20px; border-top:3px solid #4267d5; }
+.review-summary-card [data-slot="card-content"] { display:flex; align-items:flex-start; gap:16px; }
+.review-summary-icon { display:grid; place-items:center; width:44px; height:44px; border-radius:13px; background:#edf2ff; color:#4267d5; flex-shrink:0; }
+.review-summary-card p { font-size:12px; color:var(--muted-foreground); margin:0 0 4px; }
+.review-summary-card strong { display:block; font-size:30px; line-height:1.3; font-weight:700; letter-spacing:-.04em; }
+.review-summary-card div > span { display:block; margin-top:5px; color:var(--muted-foreground); font-size:11px; }
+.workspace-shell .review-summary-card[data-tone="1"] { border-top-color:#b57a21; }
+.review-summary-card[data-tone="1"] .review-summary-icon { background:#fff4df; color:#a7701c; }
+.workspace-shell .review-summary-card[data-tone="2"] { border-top-color:#228469; }
+.review-summary-card[data-tone="2"] .review-summary-icon { background:#e6f5ee; color:#228469; }
+.workspace-shell .admin-review-toolbar { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:16px 20px; background:var(--card); border:1px solid var(--border); border-radius:14px; margin:0; }
+.admin-review-toolbar > div { display:flex; align-items:center; gap:16px; min-width:0; }
+.admin-review-toolbar [data-slot="label"] { color:var(--muted-foreground); font-size:12px; font-weight:550; white-space:nowrap; }
+.workspace-shell .admin-review-toolbar [data-slot="select-trigger"] { width:220px; background:#f7faf8; }
+.admin-review-toolbar > p { font-size:12px; color:var(--muted-foreground); }
+.workspace-shell .admin-review-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; margin:0; align-items:start; }
+.workspace-shell .admin-review-card { border-top:3px solid #d9e4de; gap:20px; }
+.workspace-shell .admin-review-card[data-status="pending"] { border-top-color:#e3b362; }
+.workspace-shell .admin-review-card[data-status="approved"],.workspace-shell .admin-review-card[data-status="fulfilled"] { border-top-color:#67aa87; }
+.admin-review-card .number-card-heading { align-items:flex-start; gap:12px; }
+.review-card-identity { display:flex; align-items:center; gap:14px; min-width:0; }
+.review-card-identity > div { min-width:0; }
+.review-business-avatar { display:grid; place-items:center; width:48px; height:48px; border-radius:14px; background:#edf2ff; color:#4267c4; font-size:16px; font-weight:700; flex-shrink:0; }
+.workspace-shell .review-card-identity [data-slot="card-title"] { font-size:19px; overflow-wrap:anywhere; }
+.review-card-identity p { color:var(--muted-foreground); font-size:12px; margin-top:5px; }
+.admin-review-card [data-slot="card-content"] { display:grid; gap:18px; }
+.review-business-facts { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:0; }
+.review-business-facts dt { color:var(--muted-foreground); font-size:10px; margin-bottom:5px; }
+.review-business-facts dd { font-size:12px; font-weight:550; margin:0; overflow-wrap:anywhere; }
+.review-purpose { padding:14px 16px; background:#f5f8f6; border:1px solid #e8eee9; border-radius:10px; }
+.review-purpose > span { font-size:10px; color:var(--muted-foreground); font-weight:600; }
+.review-purpose p { margin-top:7px; font-size:12px; line-height:1.75; overflow-wrap:anywhere; }
+.review-request-line { display:grid; gap:5px; }
+.review-request-line strong { font-size:14px; color:#294e3b; }
+.review-request-line span { font-size:12px; color:var(--muted-foreground); }
+.review-card-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding-top:16px; border-top:1px solid var(--border); }
+.review-card-footer > span { font-size:10px; color:var(--muted-foreground); }
+.review-decision-note { padding:12px 14px; font-size:12px; background:#fff6e7; border-radius:10px; overflow-wrap:anywhere; }
+.review-decision-note strong { display:block; margin-bottom:5px; }
+.workspace-shell .admin-review-empty [data-slot="card-content"] { text-align:center; display:grid; justify-items:center; gap:16px; padding-block:24px; color:var(--muted-foreground); }
+.admin-review-empty svg { color:#4267c4; padding:16px; box-sizing:content-box; background:#edf2ff; border-radius:18px; }
+.admin-review-empty h2 { font-size:21px; font-weight:600; color:var(--foreground); }
+.twilio-account-section { display:grid; gap:20px; padding-bottom:28px; border-bottom:1px solid var(--border); }
+.admin-section-heading,.admin-section-heading > div { display:flex; align-items:center; gap:14px; }
+.admin-section-heading { justify-content:space-between; }
+.admin-section-heading h2 { font-size:19px; font-weight:650; letter-spacing:-.02em; }
+.admin-section-heading p { color:var(--muted-foreground); font-size:12px; line-height:1.7; margin-top:4px; }
+.admin-section-icon { display:grid; place-items:center; width:44px; height:44px; border-radius:13px; background:#e5f1e9; color:#28714c; flex-shrink:0; }
+.twilio-account-cards { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.workspace-shell .twilio-account-cards [data-slot="card-title"] { font-size:36px; font-weight:700; letter-spacing:-.04em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.workspace-shell .twilio-account-cards .provider-balance-card { color:white; background:#183f32; border-color:#183f32; }
+.provider-balance-card .billing-summary-icon { color:#b5e1c3; background:#ffffff16; }
+.workspace-shell .provider-balance-card [data-slot="card-description"],.provider-balance-card p { color:#c4d9cc; }
+.workspace-shell .twilio-account-cards [data-slot="card-description"] { font-size:10px; font-weight:600; letter-spacing:.07em; }
+.twilio-account-cards p { font-size:12px; line-height:1.8; }
+.workspace-shell .provider-usage-note { color:var(--muted-foreground); font-size:11px; line-height:1.8; margin-top:18px; }
+@media(max-width:1000px) { .workspace-shell .admin-review-grid { grid-template-columns:1fr; } }
+@media(max-width:767px) {
+ .workspace-shell .contacts-search { padding:12px; gap:10px; }
+ .workspace-shell .contacts-search > div { flex-basis:100%; }
+ .workspace-shell .contacts-search > [data-slot="button"] { flex:1; }
+ .workspace-shell .review-summary-grid { grid-template-columns:1fr; gap:12px; }
+ .workspace-shell .review-summary-card { padding-block:16px; }
+ .review-summary-card [data-slot="card-content"] { align-items:center; }
+ .review-summary-card [data-slot="card-content"] > div { display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:16px; width:100%; }
+ .review-summary-card strong { grid-column:2; grid-row:1/3; }
+ .review-summary-card div > span { margin-top:0; }
+ .workspace-shell .admin-review-toolbar { padding:14px; gap:12px; align-items:flex-end; }
+ .admin-review-toolbar > div { display:grid; gap:8px; }
+ .workspace-shell .admin-review-toolbar [data-slot="select-trigger"] { width:100%; }
+ .admin-review-toolbar > button { flex-shrink:0; }
+ .admin-review-card .number-card-heading { flex-wrap:wrap; }
+ .review-business-facts { gap:12px; }
+ .review-card-footer > button { width:100%; min-height:44px; }
+ .twilio-account-cards { grid-template-columns:1fr; }
+ .workspace-shell .twilio-account-cards [data-slot="card-title"] { font-size:32px; }
+ .admin-section-heading { align-items:flex-start; }
+ .admin-section-heading > [data-slot="badge"] { flex-shrink:0; }
+ .admin-section-icon { display:none; }
+}
+
+.workspace-shell .admin-review-grid > .admin-review-card:only-child { grid-column:1/-1; }
+.admin-review-grid > .admin-review-card:only-child [data-slot="card-content"] { grid-template-columns:1fr 1fr; align-items:start; }
+.admin-review-grid > .admin-review-card:only-child .review-card-footer,.admin-review-grid > .admin-review-card:only-child .review-request-line,.admin-review-grid > .admin-review-card:only-child .review-decision-note { grid-column:1/-1; }
+@media(max-width:767px) { .admin-review-grid > .admin-review-card:only-child [data-slot="card-content"] { grid-template-columns:1fr; } }

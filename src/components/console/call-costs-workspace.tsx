@@ -12,6 +12,7 @@ import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem} from '@/compo
 import {Table,TableHeader,TableHead,TableBody,TableRow,TableCell,TableCaption} from '@/components/ui/table';
 import {costRanges,type CostRange,type CallCostReport,type CostAmounts,type CostCall,type CostSyncResult} from '@/lib/call-cost-types';
 import {RateDrafts} from '@/components/console/rate-drafts';
+import {TwilioAccountPanel} from '@/components/console/twilio-account-panel';
 
 const money=(micro:number,currency:string)=>new Intl.NumberFormat('en-US',{style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:6}).format(micro/1000000);
 const states={untracked:'Not synced',pending:'Price pending',complete:'Published',stale:'Sync needed'};
@@ -42,6 +43,7 @@ export function CallCostsWorkspace(){
   const date=(value:string)=>new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
   return <main className="shell number-setup-page billing-page cost-page">
     <div className="number-page-heading"><div><p className="dialer-eyebrow">OWNER / CALL ECONOMICS</p><h1>Call costs</h1><p>Published provider charges, with every missing price kept in view.</p></div><Button variant="outline" asChild><Link href="/console/billing">Billing &amp; credit<ArrowUpRight aria-hidden="true"/></Link></Button></div>
+    <TwilioAccountPanel/>
     <div className="cost-toolbar"><div><Label htmlFor="cost-range">Reporting period</Label><Select value={range} disabled={loading||busy} onValueChange={value=>{setRange(value as CostRange);setData(null);setLoading(true);setNotice('');}}><SelectTrigger id="cost-range"><SelectValue/></SelectTrigger><SelectContent>{costRanges.map(item=><SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
       <div className="cost-actions"><Button variant="outline" disabled={loading||busy} onClick={refresh}><RefreshCw aria-hidden="true"/>Refresh view</Button><Button disabled={loading||busy||!data} onClick={()=>void sync()}><DownloadCloud aria-hidden="true"/>{busy ? 'Syncing costs…' : 'Sync costs'}</Button></div></div>
     {error && <Alert variant="destructive"><AlertTitle>Costs unavailable</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}

@@ -4,7 +4,7 @@ import {WorkspaceSkeleton} from '@/components/console/workspace-skeleton';
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { Pencil, Phone, Plus, Search, Trash2, Upload, Users } from "lucide-react";
+import { LoaderCircle, Pencil, Phone, Plus, Search, Trash2, Upload, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -54,8 +54,8 @@ export function ContactsWorkspace({configured}:{configured:boolean}) {
     </div>
     <form className="contacts-search" role="search" onSubmit={(event)=>{event.preventDefault();setLoading(true);setError("");setQuery(search.trim());setRevision((value)=>value+1);}}>
       <div><Search size={17} aria-hidden="true"/><Input aria-label="Search contacts" placeholder="Search by name, company, or number" maxLength={120} value={search} disabled={!configured || busy} onChange={(event)=>setSearch(event.target.value)}/></div>
-      <Button type="submit" variant="outline" disabled={!configured || busy}>Search</Button>
-      {query && <Button type="button" variant="ghost" disabled={busy} onClick={()=>{setSearch("");setQuery("");reload();}}>Clear</Button>}
+      <Button type="submit" variant="info" disabled={!configured || busy}>{loading?<LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none"/>:<Search aria-hidden="true"/>}{loading?'Searching…':'Search contacts'}</Button>
+      {query && <Button type="button" variant="info-soft" disabled={busy} onClick={()=>{setSearch("");setQuery("");reload();}}><X aria-hidden="true"/>Clear search</Button>}
     </form>
     {loading && items.length===0 && <WorkspaceSkeleton label="Loading contacts"/>}<p className="contacts-feedback" role="status" aria-live="polite">{message}</p>
     {error && <div className="review-message" role="alert">{error}<Button variant="outline" size="sm" onClick={reload} disabled={busy}>Retry</Button></div>}

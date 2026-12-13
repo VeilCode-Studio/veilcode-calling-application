@@ -20,6 +20,8 @@ Keep the landing-page typography separate from the application.
 | Loading | `WorkspaceSkeleton` composes existing shadcn Card and Skeleton components for dashboard, billing, tables and detail views. Route fallback and recording placeholders use the same shapes. Shimmer stops under reduced motion. |
 | Menus | shadcn DropdownMenu with opaque popover surface, grouped labels, active-route treatment and Radix keyboard/focus handling. Keep every owner route reachable when the sidebar is collapsed. |
 
+Owner review queues use shared Card-based summary metrics labelled for the loaded list or current filter. Customer and number review cards separate business identity, facts, intended use and decision actions. Provider balance and account usage appear only in the owner Call costs page; they remain distinct from customer credit, with timestamped snapshots, partial failure states and an authoritative Twilio total rather than a sum of overlapping categories.
+
 The dashboard priority banner uses real overdue/due counts. The shadcn Progress bar shows connected / finished calls for the selected period; never invent trends or charts. Incoming-call availability uses a blue/green status strip with an explicit enable action.
 
 Checked the official shadcn Progress registry and reused the installed Radix package. Inspiration: [shadcn dashboard](https://ui.shadcn.com/examples/dashboard), [Tabler](https://tabler.io/admin-template), [TailAdmin](https://demo.tailadmin.com/) and user-supplied Talkify screenshots.

@@ -9,7 +9,7 @@ import {SidebarMenuButton,useSidebar} from '@/components/ui/sidebar';
 const adminLinks=[
   {href:'/console/customers',label:'Customer access',icon:Users},
   {href:'/console/numbers/review',label:'Number requests',icon:FileCheck2},
-  {href:'/console/costs',label:'Call costs',icon:ChartNoAxesCombined},
+  {href:'/console/costs',label:'Twilio balance & costs',icon:ChartNoAxesCombined},
 ];
 export function WorkspaceMenu({admin=false,sidebar=false}:{admin?:boolean;sidebar?:boolean}){
   const pathname=usePathname(),{state,setOpenMobile}=useSidebar();
@@ -20,7 +20,7 @@ export function WorkspaceMenu({admin=false,sidebar=false}:{admin?:boolean;sideba
       :<Button variant="ghost" size="icon" className="workspace-menu-header" aria-label="Workspace menu"><Settings2 aria-hidden="true"/></Button>}
   </DropdownMenuTrigger><DropdownMenuContent side={sidebar?(state==='collapsed'?'right':'top'):'bottom'} align={sidebar?'start':'end'} className="workspace-navigation-menu">
     {!sidebar&&<><DropdownMenuLabel>Account</DropdownMenuLabel>{item('/console/billing','Billing & credit',CreditCard)}{item('/console/numbers','My phone numbers',Phone)}<DropdownMenuSeparator/></>}
-    {admin&&<><DropdownMenuLabel>Administration</DropdownMenuLabel>{adminLinks.slice(0,2).map(link=>item(link.href,link.label,link.icon))}<DropdownMenuLabel>Operations</DropdownMenuLabel>{item('/console/costs','Call costs',ChartNoAxesCombined)}{item('/console/billing#pilot-setup','Billing controls',ShieldCheck)}<DropdownMenuSeparator/></>}
+    {admin&&<><DropdownMenuLabel>Administration</DropdownMenuLabel>{adminLinks.slice(0,2).map(link=>item(link.href,link.label,link.icon))}<DropdownMenuLabel>Operations</DropdownMenuLabel>{item('/console/costs','Twilio balance & costs',ChartNoAxesCombined)}{item('/console/billing#pilot-setup','Billing controls',ShieldCheck)}<DropdownMenuSeparator/></>}
     <DropdownMenuLabel>VeilCall</DropdownMenuLabel>{item('/legal/terms','Service policies',FileCheck2)}{item('/','Visit website',ArrowUpRight)}
   </DropdownMenuContent></DropdownMenu>;
 }
