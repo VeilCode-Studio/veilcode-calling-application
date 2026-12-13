@@ -134,3 +134,9 @@ Reuse the installed shadcn Sheet, Card, Select, Progress, Badge, Label and Butto
 for device choices and local audio checks. Call quality notices are SDK-event
 status content. Style all surfaces with console theme tokens. See
 [Browser audio settings](docs/audio-settings.md) for behavior and validation.
+
+## Do Not Call
+
+Reuse shadcn Sheet, Card, Input, Textarea, Label, Badge, AlertDialog and Button.
+Contact row actions use the existing DropdownMenu to avoid extra icon clutter.
+No new sidebar route. Confirmation and a reason are required to restore calling.

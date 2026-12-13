@@ -113,7 +113,7 @@ test('paid authorization requires quote acceptance and signed TwiML consumes the
   const permit='11111111-1111-4111-8111-111111111111',to='+61412345678',from='+442079460124',key=randomBytes(32).toString('hex'),calls=[];
   const voice={accountSid:'AC'+'a'.repeat(32),authToken:'fixture',webhookUrl:'https://example.test/api/voice/twiml',signingSecret:key};
   const tickets=loadModule('../src/lib/call-ticket.ts',{'server-only':{}}),form=loadModule('../src/lib/voice-webhook.ts',{'server-only':{},'@/lib/voice-service':{}});
-  const shared={'@/lib/access':{operatorHasAccess:async()=>true,isApprovedOperator:()=>false},'@/lib/billing-call-access':{requireRealCallingAccess:async()=>{}},'@/lib/call-ticket':tickets,
+  const shared={'@/lib/do-not-call-store':{assertCanCall:async()=>{}},'@/lib/access':{operatorHasAccess:async()=>true,isApprovedOperator:()=>false},'@/lib/billing-call-access':{requireRealCallingAccess:async()=>{}},'@/lib/call-ticket':tickets,
     '@/lib/caller-ids':{isApprovedCallerId:(value,allowed)=>allowed.some(item=>item.number===value)},'@/lib/operator-caller-ids':{operatorCallerIds:async()=>[{number:from}]},'@/lib/destination':{validateCallingDestination:value=>value===to?to:null},
     '@/lib/voice-config':{getVoiceConfig:()=>voice},'@/lib/billing-config':config,'@/lib/voice-responses':{voiceJson:(value,status=200)=>Response.json(value,{status}),isSameOrigin:()=>true}};
   const authorize=loadModule('../src/app/api/voice/authorize/route.ts',{...shared,'@clerk/nextjs/server':{auth:async()=>({userId:'user_fixture'})},'@/lib/number-access':{numberBody:request=>request.json()},

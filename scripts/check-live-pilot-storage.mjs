@@ -26,6 +26,7 @@ const pilot=loadModule('../src/lib/pilot-store.ts',base);
 // This suite exercises real SQL with a deterministic provider-price fixture.
 // Exact origin/destination tariffs and failures are covered in voice-price-guard.test.mjs.
 base['@/lib/voice-price-guard']={assertVoicePriceCovered:async()=>{}};
+base['@/lib/do-not-call-store']=loadModule('../src/lib/do-not-call-store.ts',base);
 const live=loadModule('../src/lib/live-calling-store.ts',base);base['@/lib/live-calling-store']=live;
 const evidence=loadModule('../src/lib/twilio-settlement-proof.ts',{'server-only':{}});base['@/lib/twilio-settlement-proof']=evidence;
 const settlement=loadModule('../src/lib/twilio-settlement-store.ts',base);

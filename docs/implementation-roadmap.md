@@ -11,7 +11,7 @@ feature separately, and keep controls within existing workflows where possible.
 | 3 | Owner attention panel and deduplicated alerts for provider balance and operational failures | Verified: 219 tests, lint/typecheck/build, scheduler syntax, isolated rollback SQL and compiled-style browser checks; published separately with opt-in emails off by default |
 | 4 | Microphone/speaker selection, microphone check and understandable call quality feedback | Verified: 224 tests, lint/typecheck/build and compiled-style browser fixtures at 320/390/768/1440px; published separately |
 | 5 | Customer inbound routing with account isolation and explicit inbound pricing/admission | Pending |
-| 6 | Account-scoped do-not-call controls enforced during outgoing call authorization | Pending |
+| 6 | Account-scoped do-not-call controls enforced during outgoing call authorization | Verified: 228 tests, lint/build, isolated suppression and live-pilot SQL regressions, browser checks at 320/390/768/1440px; published separately |
 | 7 | Pull-request tests, lint and type checking | Pushed in `fee3710` plus lockfile repair `c0f7a14`; clean Linux run [49151772063](https://github.com/VeilCode-Studio/veilcode-calling-application/actions/runs/49151772063) passed |
 | 8 | Assisted, auditable account export/deletion requests preserving required billing evidence | Pending |
 | 9 | Durable request throttling for sensitive calling/onboarding/payment endpoints | Pending |

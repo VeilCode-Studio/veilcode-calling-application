@@ -1,3 +1,4 @@
+import {assertCanCall} from '@/lib/do-not-call-store';
 import twilio from "twilio";
 import { verifyCallTicket } from "@/lib/call-ticket";
 import { isApprovedCallerId } from "@/lib/caller-ids";
@@ -42,6 +43,7 @@ export async function POST(request: Request) {
   }
   try {
     await requireRealCallingAccess(ticket.sub);
+    await assertCanCall(ticket.sub,ticket.to);
     if (!isApprovedCallerId(ticket.from,await operatorCallerIds(ticket.sub))) return new Response("Calling number unavailable",{status:403});
     if(!legacyOperator(ticket.sub)){
       if(!ticket.reservationId)return new Response('Accepted prepaid permit required',{status:403});

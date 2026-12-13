@@ -9,7 +9,7 @@ const rates=loadModule("../src/lib/billing-rates.ts",{"server-only":{},"@/lib/bi
 const json=(data,status=200)=>Response.json(data,{status});
 async function environment(values,run){const previous=Object.fromEntries(Object.keys(values).map(key=>[key,process.env[key]]));try{for(const [key,value]of Object.entries(values)){if(value===undefined)delete process.env[key];else process.env[key]=value;}return await run();}finally{for(const [key,value]of Object.entries(previous)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}}
 const fixtureEnv={VEILCALL_BILLING_TEST_ENABLED:"true",STRIPE_TEST_MONTHLY_PRICE_ID:"price_fixture",STRIPE_TEST_WEBHOOK_SECRET:"whsec_"+randomBytes(24).toString("hex")};
-const pilotImports={"@/lib/checkout-readiness":{},"@/lib/pilot-service":{},"@/lib/pilot-store":{},"@/lib/live-calling-store":{}};
+const pilotImports={"@/lib/do-not-call-store":{assertCanCall:async()=>{}},"@/lib/checkout-readiness":{},"@/lib/pilot-service":{},"@/lib/pilot-store":{},"@/lib/live-calling-store":{}};
 
 test("billing is opt-in and defaults closed in live mode",async()=>{
   for(const mode of ["live","test"]){const current=loadModule("../src/lib/billing-config.ts",{"server-only":{},"@/lib/stripe-config":{getStripeMode:()=>mode}});

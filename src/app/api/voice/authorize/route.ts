@@ -1,3 +1,4 @@
+import {assertCanCall} from '@/lib/do-not-call-store';
 import { auth } from "@clerk/nextjs/server";
 import { operatorHasAccess as isApprovedOperator } from "@/lib/access";
 import { signCallTicket } from "@/lib/call-ticket";
@@ -29,6 +30,7 @@ export async function POST(request: Request) {
   if (!destination) return voiceJson({ error: "Enter a valid US, Canadian, UK, or Australian number in international format." }, 400);
   try {
     await requireRealCallingAccess(userId);
+    await assertCanCall(userId,destination);
     const config = getVoiceConfig();
     const callerIds = await operatorCallerIds(userId);
     const requestedCallerId = (body as { from?: unknown } | null)?.from;
@@ -45,6 +47,6 @@ export async function POST(request: Request) {
     });
   } catch(error) {
     if(error instanceof BillingError)return voiceJson({error:error.message},error.status);
-    return voiceJson({ error: "Twilio calling has not been configured." }, 503);
+    return voiceJson({ error: "Calling is temporarily unavailable. Please try again." }, 503);
   }
 }
