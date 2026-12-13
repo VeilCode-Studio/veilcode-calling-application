@@ -20,6 +20,7 @@ export interface CallReservation extends BillingRate {
   maxSeconds:number; status:string; callSid:string|null; expiresAt:string;
 }
 export interface BillingSummary {
+  checkoutReadiness?:{eligible:boolean;checks:{key:string;label:string;ready:boolean;detail:string}[]}|null;
   mode:BillingMode; enabled:boolean; legacy:boolean; admin:boolean; approved:boolean;
   account:Pick<BillingAccount,"subscriptionStatus"|"paidUntil"|"balanceMicro"|"heldMicro"|"blocked">;
   monthlyCents:number|null; topups:number[];

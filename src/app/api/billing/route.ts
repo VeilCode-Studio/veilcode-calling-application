@@ -8,6 +8,7 @@ import { voiceJson } from "@/lib/voice-responses";
 import {requirePilotCustomer} from '@/lib/pilot-service';
 import {pilotControl,policiesAccepted,policyServiceReady} from '@/lib/pilot-store';
 import {liveCallState} from '@/lib/live-calling-store';
+import {checkoutReadiness} from '@/lib/checkout-readiness';
 export const runtime="nodejs";
 export async function GET(){
   const operator=await billingOperator();if(operator instanceof Response)return operator;
@@ -27,6 +28,7 @@ export async function GET(){
     return voiceJson({mode,enabled:ready && (mode==='live'||admin),legacy:isApprovedOperator(operator.userId),admin,approved:await operatorHasAccess(operator.userId),
       account:{subscriptionStatus:account.subscriptionStatus,paidUntil:account.paidUntil,balanceMicro:account.balanceMicro,heldMicro:account.heldMicro,blocked:account.blocked},
       monthlyCents:mode==="test" ? 1900 : (account.subscriptionStatus==='active'?await subscriptionMonthlyCents(account):null)??control?.active?.config.monthlyCents??null,topups:mode==="test" ? [1000,2500,5000] : control?.active?.config.topups??[],
+      checkoutReadiness:mode==='live'?await checkoutReadiness(operator.userId,control?.active?.id??null,account.blocked):null,
       portalAvailable:Boolean(account.customerId && (mode==='test'?ready:process.env.STRIPE_PROD_WEBHOOK_SECRET)),eligibilityMessage,offer,transactions:await listBillingEntries(account.id)});
   }catch(error){return billingApiError(error);}
 }
