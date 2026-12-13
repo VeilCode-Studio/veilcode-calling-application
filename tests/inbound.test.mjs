@@ -20,7 +20,7 @@ test('inbound endpoint rejects invalid signatures before accessing provider or s
 });
 test('incoming outcome rejects invalid status and duration before storage',async()=>{
   for(const patch of [{DialCallStatus:'in-progress'},{DialCallDuration:'-1'},{DialCallDuration:'NaN'}]){
-    const route=loadModule('../src/app/api/voice/inbound/result/route.ts',{'twilio':{},'next/server':{},'@/lib/voice-webhook':{verifiedVoiceWebhook:async()=>({CallSid:'CA'+'a'.repeat(32),DialCallStatus:'completed',DialCallDuration:'30',...patch})},'@/lib/review-db':{},'@/lib/review-validation':{callSidPattern:/^CA[a-f0-9]{32}$/},'@/lib/call-cost-service':{}});
+    const route=loadModule('../src/app/api/voice/inbound/result/route.ts',{'twilio':{},'next/server':{},'@/lib/voicemail-store':{},'@/lib/voice-service':{},'@/lib/voice-webhook':{verifiedVoiceWebhook:async()=>({CallSid:'CA'+'a'.repeat(32),DialCallStatus:'completed',DialCallDuration:'30',...patch})},'@/lib/review-db':{},'@/lib/review-validation':{callSidPattern:/^CA[a-f0-9]{32}$/},'@/lib/call-cost-service':{}});
     assert.equal((await route.POST(new Request('https://example.com'))).status,400);
   }
 });

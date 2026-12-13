@@ -27,7 +27,7 @@ export async function storeCall(call: CallMetadata) {
 }
 
 const recordingJson = `jsonb_build_object('sid',r.recording_sid,'status',r.status,'duration',r.duration_seconds,
-  'channels',r.channels,'createdAt',r.created_at,'expiresAt',r.expires_at,'deletedAt',r.deleted_at)`;
+  'kind',r.kind,'channels',r.channels,'createdAt',r.created_at,'expiresAt',r.expires_at,'deletedAt',r.deleted_at)`;
 const callSelect = `SELECT c.call_sid AS "callSid",c.to_number AS "to",c.from_number AS "from",c.country,c.direction,
   c.started_at AS "startedAt",c.status,c.duration_seconds AS duration,c.notes,c.rating,c.bookmarks,
   (SELECT p.name FROM veilcall_contacts p WHERE p.operator_id=c.operator_id AND p.phone_number=${callParticipantSql} LIMIT 1) AS "contactName",

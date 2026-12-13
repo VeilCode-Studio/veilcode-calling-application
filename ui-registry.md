@@ -111,3 +111,11 @@ offer a callback dialer link and an explicit Schedule callback action in the exi
 follow-up form. Neither action starts a call or saves/completes a follow-up silently.
 Unsaved edits prevent switching views or opening the dialer. Unusable/private and
 unsupported caller numbers have no callback dialer action; notes remain available.
+### Optional voicemail
+
+My phone numbers composes existing shadcn Card, Checkbox, Label, Badge and Button
+components for an explicit Save voicemail preference action. Default is off;
+provider charges and the caller's press-1 choice are explained before enabling.
+Voicemail reuses the private recording player and existing Call history, with a
+distinct badge and playback label. No separate voicemail navigation or transcript
+screen is added.

@@ -19,7 +19,7 @@ const fixtures=`WITH veilcall_calls AS (
  'Return call'::text AS note,NULL::timestamptz AS completed_at,1 AS revision,NULL::int AS reminder_ack_revision
 ), veilcall_recordings AS (
  SELECT '${sid}'::text AS call_sid,'completed'::text AS status,NULL::timestamptz AS deleted_at,now()+interval '1 day' AS expires_at,
- 'RE${'a'.repeat(32)}'::text AS recording_sid,30 AS duration_seconds,1 AS channels,now() AS created_at WHERE false
+ 'RE${'a'.repeat(32)}'::text AS recording_sid,30 AS duration_seconds,1 AS channels,now() AS created_at,'conversation'::text AS kind WHERE false
 ), veilcall_email_preferences AS (
  SELECT 'fixture'::text AS operator_id,'Africa/Kampala'::text AS timezone
 ), veilcall_callback_emails AS (

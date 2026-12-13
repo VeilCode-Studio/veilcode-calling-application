@@ -1,5 +1,6 @@
 export interface ReviewBookmark { id: string; recordingSid: string; seconds: number; note: string }
 export interface ReviewRecording {
+  kind?: 'conversation' | 'voicemail';
   sid: string; status: string; duration: number; channels: number;
   createdAt: string; expiresAt: string; deletedAt: string | null;
 }

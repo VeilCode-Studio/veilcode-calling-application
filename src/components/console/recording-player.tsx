@@ -1,4 +1,5 @@
 "use client";
+import {Badge} from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
@@ -23,9 +24,9 @@ export function RecordingPlayer({ recording, bookmarks, onBookmark, onDelete }: 
   const playable = recordingAccessible(recording,now);
   const media = `/api/voice/recordings/${recording.sid}/media`;
   return <AlertDialog open={confirmDelete} onOpenChange={(open) => { if (!deleting) setConfirmDelete(open); }}><div className="review-recording">
-    <div className="review-recording-meta"><strong>{recording.duration}s · {recording.channels === 2 ? "Two audio channels" : "Mono audio"}</strong><span>{recording.deletedAt ? "Deleted" : expired ? "Expired" : recording.status}</span></div>
+    <div className="review-recording-meta"><Badge variant="outline" className={recording.kind==='voicemail'?'border-blue-100 bg-blue-50 text-blue-700':undefined}>{recording.kind==='voicemail'?'Voicemail':'Call recording'}</Badge><strong>{recording.duration}s · {recording.channels === 2 ? "Two audio channels" : "Mono audio"}</strong><span>{recording.deletedAt ? "Deleted" : expired ? "Expired" : recording.status}</span></div>
     {playable && !deleting ? <>
-      <audio ref={audio} controls preload="none" src={media} onError={() => setAudioError(true)} aria-label="Call recording playback" />
+      <audio ref={audio} controls preload="none" src={media} onError={() => setAudioError(true)} aria-label={recording.kind==='voicemail'?'Voicemail playback':'Call recording playback'} />
       {audioError && <p role="alert">Audio could not be loaded. Refresh the recording or try again shortly.</p>}
       <div className="review-player-actions">
         <Label>Speed <Select defaultValue="1" onValueChange={value=>{if (audio.current) audio.current.playbackRate=Number(value);}}><SelectTrigger aria-label="Playback speed"><SelectValue/></SelectTrigger><SelectContent>{[0.75,1,1.25,1.5,2].map((speed) => <SelectItem key={speed} value={String(speed)}>{speed}×</SelectItem>)}</SelectContent></Select></Label>

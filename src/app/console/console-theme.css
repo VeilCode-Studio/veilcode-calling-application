@@ -642,3 +642,6 @@
 .review-peer-number{font-size:.9rem;color:var(--muted-foreground);margin-top:-12px;margin-bottom:18px}
 .review-panel a[aria-disabled="true"]{opacity:.5;pointer-events:none}
 @media(max-width:640px){.missed-call-prompt{align-items:stretch;flex-direction:column}.history-toolbar{align-items:stretch}.history-toolbar>.review-small-button{width:100%}.history-view-filter{width:100%}.history-view-filter [data-slot="select-trigger"]{width:100%;min-width:0}}
+
+.voicemail-settings{margin-top:24px}
+.review-recording-meta{flex-wrap:wrap;align-items:center}
