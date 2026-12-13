@@ -119,3 +119,11 @@ provider charges and the caller's press-1 choice are explained before enabling.
 Voicemail reuses the private recording player and existing Call history, with a
 distinct badge and playback label. No separate voicemail navigation or transcript
 screen is added.
+### Owner service attention
+
+The dashboard composes shadcn Card, Badge, Accordion, Checkbox, Input, Label,
+Skeleton and Button for owner service checks and opt-in preferences. It reuses
+existing destinations for actions and adds no sidebar route. Unknown checks are
+distinct from healthy checks; failed actions remain visible during background
+refreshes. Failed alert delivery has an explicit retry action. Customer rendering
+and API access both exclude owner operational data.

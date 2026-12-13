@@ -1,8 +1,10 @@
+import {recordWebhookFailure} from "@/lib/service-health-store";
 import { billingApiError } from "@/lib/billing-auth";
 import { BillingError } from "@/lib/billing-config";
 import { webhookEvent, processBillingEvent } from "@/lib/billing-service";
 export const runtime="nodejs";
 export async function POST(request:Request){
+  let verified:ReturnType<typeof webhookEvent>|undefined;
   try{
     if(!request.headers.get("content-type")?.startsWith("application/json"))throw new BillingError("Expected JSON.",415);
     // Bound the raw stream before signature verification. Never parse/re-encode
@@ -13,7 +15,7 @@ export async function POST(request:Request){
     try{for(;;){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>262144){await reader.cancel();throw new BillingError("Payment event is too large.",413);}chunks.push(value);}}
     finally{reader.releaseLock();}
     const body=new Uint8Array(size);let offset=0;for(const chunk of chunks){body.set(chunk,offset);offset+=chunk.byteLength;}
-    const event=webhookEvent(new TextDecoder().decode(body),request.headers.get("stripe-signature")||"");
+    const event=verified=webhookEvent(new TextDecoder().decode(body),request.headers.get("stripe-signature")||"");
     await processBillingEvent(event);return new Response(null,{status:204});
-  }catch(error){return billingApiError(error);}
+  }catch(error){if(verified)await recordWebhookFailure(verified.livemode?'live':'test',verified.id,verified.type).catch(()=>{console.error('Payment failure tracking unavailable.');});return billingApiError(error);}
 }

@@ -1,4 +1,5 @@
 "use client";
+import {ServiceAttention} from "@/components/console/service-attention";
 import {Badge} from '@/components/ui/badge';
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -13,7 +14,7 @@ import { dashboardRanges, type DashboardRange, type OutreachDashboard } from "@/
 import { followUpsChanged } from "@/lib/reminder-events";
 import {Progress} from '@/components/ui/progress';
 
-export function DashboardWorkspace({configured}:{configured:boolean}) {
+export function DashboardWorkspace({configured,admin=false}:{configured:boolean;admin?:boolean}) {
   const [range,setRange]=useState<DashboardRange>("today");
   const [data,setData]=useState<OutreachDashboard | null>(null);
   const [loading,setLoading]=useState(configured);
@@ -53,6 +54,7 @@ export function DashboardWorkspace({configured}:{configured:boolean}) {
   ] : [];
   return <div className="dashboard-page contacts-page shell">
     <div className="history-title dashboard-title"><div><p className="dialer-eyebrow"><span className="dialer-blink"/> VEILCALL / OUTREACH OVERVIEW</p><h1>Workspace overview</h1><p>Your activity, your callbacks, and a clear place to start.</p></div><Button asChild><Link href="/console"><Phone aria-hidden="true"/> Make a call <ArrowUpRight aria-hidden="true"/></Link></Button></div>
+    {admin&&<ServiceAttention/>}
     <div className="dashboard-toolbar"><div><Label htmlFor="dashboard-range">Activity period</Label><Select disabled={!configured || loading} value={range} onValueChange={value=>{setRange(value as DashboardRange);setData(null);setLoading(true);setError("");}}>
       <SelectTrigger id="dashboard-range"><SelectValue/></SelectTrigger><SelectContent>{dashboardRanges.map((item)=><SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
     </Select></div><div className="dashboard-updated"><span>{data ? `Updated ${new Date(data.generatedAt).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit",timeZone:data.timezone})}` : ""}</span><Button variant="ghost" size="sm" onClick={reload} disabled={!configured || loading}><RefreshCw size={15} aria-hidden="true"/>{loading ? "Refreshing…" : "Refresh"}</Button></div></div>

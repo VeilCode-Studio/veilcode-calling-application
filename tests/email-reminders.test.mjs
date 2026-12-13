@@ -99,6 +99,6 @@ test("email preference API authenticates before storage and prevents arbitrary r
 });
 test("email dispatcher rejects unauthorized callers before processing and hides failures",async()=>{
   let authorized=false,processed=0;
-  const route=loadModule("../src/app/api/voice/reminders/email/dispatch/route.ts",{"@/lib/email-dispatch-auth":{emailDispatchAuthorized:async()=>authorized},"@/lib/email-reminder-service":{dispatchCallbackEmails:async()=>{processed++;return {accepted:0};}},"@/lib/voice-responses":{voiceJson:json}});
+  const route=loadModule("../src/app/api/voice/reminders/email/dispatch/route.ts",{"@/lib/service-health-store":{recordServiceHealth:async()=>{}},"@/lib/email-dispatch-auth":{emailDispatchAuthorized:async()=>authorized},"@/lib/email-reminder-service":{dispatchCallbackEmails:async()=>{processed++;return {accepted:0};}},"@/lib/voice-responses":{voiceJson:json}});
   const request=new Request("https://app.test/dispatch");assert.equal((await route.GET(request)).status,401);assert.equal(processed,0);authorized=true;assert.equal((await route.GET(request)).status,200);assert.equal(processed,1);
 });

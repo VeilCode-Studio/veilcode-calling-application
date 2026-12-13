@@ -132,7 +132,7 @@ test("billing, access review and simulation APIs authenticate before reading or 
 test("raw webhook endpoint rejects oversized streaming bodies before processing",async()=>{
   let called=false;
   const auth=loadModule("../src/lib/billing-auth.ts",{"server-only":{},"@/lib/number-access":{},"@/lib/billing-config":config,"@/lib/voice-responses":{voiceJson:json}});
-  const handler=loadModule("../src/app/api/billing/webhook/route.ts",{"@/lib/billing-auth":auth,"@/lib/billing-config":config,"@/lib/billing-service":{webhookEvent:()=>{called=true;}}});
+  const handler=loadModule("../src/app/api/billing/webhook/route.ts",{"@/lib/service-health-store":{recordWebhookFailure:async()=>{}},"@/lib/billing-auth":auth,"@/lib/billing-config":config,"@/lib/billing-service":{webhookEvent:()=>{called=true;}}});
   const result=await handler.POST(new Request("https://app.test/api/billing/webhook",{method:"POST",headers:{"content-type":"application/json"},body:"x".repeat(262145)}));
   assert.equal(result.status,413);assert.equal(called,false);
 });

@@ -18,7 +18,7 @@ concurrency:
 jobs:
   dispatch:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 6
     permissions:
       id-token: write
     steps:
@@ -91,4 +91,38 @@ jobs:
           console.log(JSON.stringify({ processed: result.processed, settled: result.settled, pending: result.pending,
             due: result.status.due, review: result.status.review }));
           if (result.status.review) console.log(`::warning::${result.status.review} call settlements need owner review in Billing.`);
+          NODE
+
+      - name: Check service health and opted-in owner alerts
+        if: ${{ !cancelled() }}
+        run: |
+          node --input-type=module <<'NODE'
+          const audience = 'https://call.veilcode.studio/service-health';
+          const tokenUrl = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
+          tokenUrl.searchParams.set('audience', audience);
+          const identity = await fetch(tokenUrl, {
+            headers: { Authorization: `Bearer ${process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}` },
+            signal: AbortSignal.timeout(15000),
+          });
+          if (!identity.ok) throw new Error('GitHub identity could not be obtained.');
+          const { value } = await identity.json();
+          if (!value) throw new Error('GitHub identity was missing.');
+          console.log(`::add-mask::${value}`);
+          const deadline = AbortSignal.timeout(120000);
+          let response;
+          for (let attempt = 0; attempt < 7; attempt++) {
+            response = await fetch('https://call.veilcode.studio/api/internal/service-health', {
+              headers: { 'X-VeilCall-Scheduler-Token': value }, redirect: 'error',
+              signal: AbortSignal.any([deadline, AbortSignal.timeout(65000)]),
+            });
+            if (response.status !== 404 || attempt === 6) break;
+            console.log('Service health endpoint is still deploying; retrying in 10 seconds.');
+            await response.body?.cancel();
+            await new Promise(resolve => setTimeout(resolve, 10000));
+          }
+          if (!response.ok) throw new Error(`Service health check failed (HTTP ${response.status}).`);
+          const result = await response.json();
+          console.log(JSON.stringify({ warnings: result.warnings, accepted: result.accepted, retry: result.retry, failed: result.failed }));
+          if (result.warnings) console.log(`::warning::${result.warnings} service checks need owner attention.`);
+          if (result.failed) throw new Error('One or more opted-in owner alerts could not be sent.');
           NODE
