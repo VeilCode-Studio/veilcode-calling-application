@@ -1,9 +1,10 @@
 import "server-only";
+import {callParticipantSql} from "@/lib/call-participant";
 import { reviewDatabase } from "@/lib/review-db";
 import { saveFollowUp } from "@/lib/followup-store";
 import type { CallWrapUp, WrapUpInput } from "@/lib/call-wrapup";
 
-const fields=`c.call_sid AS "callSid",c.to_number AS phone,c.rating,
+const fields=`c.call_sid AS "callSid",${callParticipantSql} AS phone,c.rating,
   COALESCE(f.outcome,'not_set') AS outcome,f.callback_at AS "callbackAt",
   COALESCE(f.note,'') AS note,(f.completed_at IS NOT NULL) AS completed,COALESCE(f.revision,0) AS revision`;
 type Row=Omit<CallWrapUp,"callbackAt"> & {callbackAt:Date | null};

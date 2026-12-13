@@ -32,6 +32,6 @@ test('verified incoming call records its owner and rings only the mapped receive
     class VoiceResponse{dial(){return {client:(_options,identity)=>{target=identity;return {parameter:()=>{}};}};}toString(){return '<Response/>';}}
     const route=loadModule('../src/app/api/voice/inbound/route.ts',{'twilio':{twiml:{VoiceResponse}},'@/lib/voice-webhook':{verifiedVoiceWebhook:async()=>({CallSid:sid,To:number})},'@/lib/inbound-config':{inboundRoutes:()=>[{number,operatorId:'user_owner'}],inboundIdentity:id=>'inbound_'+id},'@/lib/voice-service':{voiceWebhookUrl:path=>'https://example.com'+path,voiceService:()=>({calls:()=>({fetch:async()=>({sid,accountSid:'ACtest',direction:'inbound',to:number,from:'+12125550123',dateCreated:new Date()})}),incomingPhoneNumbers:{list:async()=>[{phoneNumber:number,capabilities:{voice:true}}]}})},'@/lib/review-store':{storeCall:async value=>{saved=value;}},'@/lib/review-validation':{callSidPattern:/^CA[a-f0-9]{32}$/}});
     assert.equal((await route.POST(new Request('https://example.com'))).status,200);
-    assert.equal(target,'inbound_user_owner');assert.equal(saved.operatorId,'user_owner');assert.equal(saved.direction,'inbound');assert.equal(saved.from,'+12125550123');
+    assert.equal(target,'inbound_user_owner');assert.equal(saved.operatorId,'user_owner');assert.equal(saved.direction,'inbound');assert.equal(saved.from,'+12125550123');assert.equal(saved.country,'US');
   }finally{if(account===undefined)delete process.env.TWILIO_ACCOUNT_SID;else process.env.TWILIO_ACCOUNT_SID=account;}
 });
