@@ -13,7 +13,12 @@ are approved. Verified external caller IDs do not receive calls through Twilio.
    https://call.veilcode.studio/api/voice/inbound (POST).
    Save the previous number configuration before changing it. Do not change the
    outbound TwiML application, messaging configuration or other number settings.
-5. Sign in and click Enable incoming calls. Only one browser tab may receive.
+5. Sign in and click Enable incoming calls. The on/off preference is saved per
+   account in this browser and automatically re-registers after refresh. Tokens
+   are fetched again and never stored. Turning off syncs across tabs. Only one
+   browser tab receives; other enabled tabs wait and take over when it closes.
+   A browser may require clicking Enable ring sound after a refresh, even while
+   the receiving connection is ready.
    Keep it open and allow microphone access. Answer, decline, mute and hang up
    in the incoming-call dialog. Recording requires the existing consent control.
 

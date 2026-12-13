@@ -13,6 +13,6 @@ export async function GET(){
     const config=getVoiceConfig();
     const token=new twilio.jwt.AccessToken(config.accountSid,config.apiKeySid,config.apiKeySecret,{identity:inboundIdentity(userId),ttl:600});
     token.addGrant(new twilio.jwt.AccessToken.VoiceGrant({incomingAllow:true}));
-    return voiceJson({enabled:true,numbers,token:token.toJwt()});
+    return voiceJson({enabled:true,numbers,identity:inboundIdentity(userId),token:token.toJwt()});
   }catch{return voiceJson({error:'Incoming calls are temporarily unavailable.'},503);}
 }
