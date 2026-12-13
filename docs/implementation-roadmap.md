@@ -12,7 +12,7 @@ feature separately, and keep controls within existing workflows where possible.
 | 4 | Microphone/speaker selection, microphone check and understandable call quality feedback | Pending |
 | 5 | Customer inbound routing with account isolation and explicit inbound pricing/admission | Pending |
 | 6 | Account-scoped do-not-call controls enforced during outgoing call authorization | Pending |
-| 7 | Pull-request tests, lint and type checking | Pending |
+| 7 | Pull-request tests, lint and type checking | Implemented with pinned official actions, read-only checkout and no production secrets; awaiting first GitHub run |
 | 8 | Assisted, auditable account export/deletion requests preserving required billing evidence | Pending |
 | 9 | Durable request throttling for sensitive calling/onboarding/payment endpoints | Pending |
 
