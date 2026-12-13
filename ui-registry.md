@@ -127,3 +127,10 @@ existing destinations for actions and adds no sidebar route. Unknown checks are
 distinct from healthy checks; failed actions remain visible during background
 refreshes. Failed alert delivery has an explicit retry action. Customer rendering
 and API access both exclude owner operational data.
+
+## Browser audio settings
+
+Reuse the installed shadcn Sheet, Card, Select, Progress, Badge, Label and Button
+for device choices and local audio checks. Call quality notices are SDK-event
+status content. Style all surfaces with console theme tokens. See
+[Browser audio settings](docs/audio-settings.md) for behavior and validation.

@@ -9,7 +9,7 @@ feature separately, and keep controls within existing workflows where possible.
 | 2a | Missed-call history filters, contact matching and callback recovery actions | Verified: 209 tests, lint/typecheck/build, read-only SQL and browser checks at 320/390/768/1440px; published as a separate missed-call recovery commit |
 | 2b | Optional private voicemail with explicit caller choice and retention | Pushed in `6a36922`; 213 tests, lint/typecheck/build, isolated rollback SQL and browser checks at 320/390/768/1440px; GitHub CI passed |
 | 3 | Owner attention panel and deduplicated alerts for provider balance and operational failures | Verified: 219 tests, lint/typecheck/build, scheduler syntax, isolated rollback SQL and compiled-style browser checks; published separately with opt-in emails off by default |
-| 4 | Microphone/speaker selection, microphone check and understandable call quality feedback | Pending |
+| 4 | Microphone/speaker selection, microphone check and understandable call quality feedback | Verified: 224 tests, lint/typecheck/build and compiled-style browser fixtures at 320/390/768/1440px; published separately |
 | 5 | Customer inbound routing with account isolation and explicit inbound pricing/admission | Pending |
 | 6 | Account-scoped do-not-call controls enforced during outgoing call authorization | Pending |
 | 7 | Pull-request tests, lint and type checking | Pushed in `fee3710` plus lockfile repair `c0f7a14`; clean Linux run [49151772063](https://github.com/VeilCode-Studio/veilcode-calling-application/actions/runs/49151772063) passed |

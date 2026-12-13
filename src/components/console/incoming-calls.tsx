@@ -1,5 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {applyCallSpeaker,applyToneSpeaker,audioConstraints,audioErrorMessage,checkAudioDevices,defaultAudioPreferences,readAudioPreferences} from '@/lib/audio-preferences';
+import {CallQualityNotice} from '@/components/console/call-quality-notice';
 import type {Device,Call} from '@twilio/voice-sdk';
 import Link from 'next/link';
 import {Button} from '@/components/ui/button';
@@ -9,7 +11,8 @@ import {RecordingControls} from '@/components/console/recording-controls';
 import {PhoneIncoming,Radio} from 'lucide-react';
 
 export function IncomingCalls(){
-  const audio=useRef<AudioContext|null>(null),current=useRef<Call|null>(null),outbound=useRef(false);
+  const audio=useRef<AudioContext|null>(null),current=useRef<Call|null>(null),outbound=useRef(false),device=useRef<Device|null>(null);
+  const [answerError,setAnswerError]=useState(''),[answering,setAnswering]=useState(false),[qualityCall,setQualityCall]=useState<Call|null>(null),[qualityEpoch,setQualityEpoch]=useState(0);
   const [enabled,setEnabled]=useState(false),[identity,setIdentity]=useState(''),[desired,setDesired]=useState(false),[retry,setRetry]=useState(0),[soundReady,setSoundReady]=useState(false);
   const [state,setState]=useState('offline'),[caller,setCaller]=useState(''),[rootSid,setRootSid]=useState(''),[error,setError]=useState(''),[muted,setMuted]=useState(false);
   const preferenceKey=identity?`veilcall:incoming:${identity}`:'';
@@ -34,7 +37,7 @@ export function IncomingCalls(){
     if(!desired||!identity)return;
     let cancelled=false,next:Device|undefined,release:(()=>void)|undefined,phase:'ringing'|'connected'|null=null;
     const controller=new AbortController();
-    const finish=()=>{if(cancelled)return;current.current=null;phase=null;delete document.documentElement.dataset.incomingCall;setState(next?.state==='registered'?'available':'offline');setMuted(false);};
+    const finish=()=>{if(cancelled)return;current.current=null;phase=null;setQualityCall(null);setAnswering(false);setAnswerError('');delete document.documentElement.dataset.incomingCall;setState(next?.state==='registered'?'available':'offline');setMuted(false);};
     async function token(){
       const response=await fetch('/api/voice/inbound/token',{cache:'no-store',signal:controller.signal}),data=await response.json();
       if(!response.ok||!data.enabled||data.identity!==identity||!data.token)throw new Error(data.error||'Receiving calls is unavailable.');
@@ -50,7 +53,7 @@ export function IncomingCalls(){
           setState('connecting');
           const {Device}=await import('@twilio/voice-sdk'),value=await token();
           if(cancelled)return;
-          const receiver=new Device(value,{closeProtection:true,tokenRefreshMs:60000});next=receiver;
+          const receiver=new Device(value,{closeProtection:true,tokenRefreshMs:60000});next=receiver;device.current=receiver;receiver.audio?.incoming(false);
           receiver.on('registered',()=>{if(!cancelled){setState(phase??'available');setError('');}});
           receiver.on('unregistered',()=>{if(!cancelled&&!phase)setState('offline');});
           receiver.on('tokenWillExpire',()=>{void token().then(value=>{if(!cancelled)receiver.updateToken(value);}).catch(()=>{if(cancelled)return;current.current?.disconnect();receiver.destroy();finish();release?.();setError('Session expired. Reconnect to receive calls.');});});
@@ -58,8 +61,8 @@ export function IncomingCalls(){
           receiver.on('incoming',(call:Call)=>{
             if(cancelled||outbound.current||current.current){call.reject();return;}
             current.current=call;phase='ringing';document.documentElement.dataset.incomingCall='true';setMuted(false);
-            setCaller(call.parameters.From||'Unknown caller');setRootSid(call.customParameters.get('RootCallSid')??'');setState('ringing');
-            call.on('accept',()=>{if(!cancelled){phase='connected';setState('connected');}});
+            setCaller(call.parameters.From||'Unknown caller');setRootSid(call.customParameters.get('RootCallSid')??'');setState('ringing');setError('');setAnswerError('');setQualityEpoch(value=>value+1);setQualityCall(call);
+            call.on('accept',()=>{if(!cancelled){phase='connected';setState('connected');setAnswerError('');}});
             const finishCall=()=>{if(current.current===call)finish();};
             call.on('cancel',finishCall);call.on('disconnect',finishCall);call.on('reject',finishCall);
             call.on('error',()=>{if(cancelled||current.current!==call)return;finish();setError('The incoming call could not connect.');});
@@ -67,15 +70,15 @@ export function IncomingCalls(){
           await new Promise<void>((resolve,reject)=>{release=resolve;void receiver.register().catch(reject);});
         });
       }catch(issue){if(!cancelled){setState('offline');setError(issue instanceof Error?issue.message:'Unable to receive calls.');}}
-      finally{next?.destroy();}
+      finally{next?.destroy();if(device.current===next)device.current=null;}
     }
     // The status explains a queued tab without claiming that it is registered.
     const waiting=window.setTimeout(()=>{if(!cancelled&&!next)setState('waiting');},1500);
     void start();
-    return()=>{cancelled=true;window.clearTimeout(waiting);controller.abort();current.current?.disconnect();current.current=null;next?.destroy();release?.();delete document.documentElement.dataset.incomingCall;};
+    return()=>{cancelled=true;window.clearTimeout(waiting);controller.abort();current.current?.disconnect();current.current=null;next?.destroy();if(device.current===next)device.current=null;release?.();delete document.documentElement.dataset.incomingCall;};
   },[desired,identity,retry]);
   async function unlockSound(){
-    try{audio.current??=new AudioContext();await audio.current.resume();setSoundReady(audio.current.state==='running');}catch{setSoundReady(false);}
+    try{audio.current??=new AudioContext();await audio.current.resume();await applyToneSpeaker(audio.current,readAudioPreferences().outputId);setSoundReady(audio.current.state==='running');}catch(issue){setSoundReady(false);setError(audioErrorMessage(issue));}
   }
   function changePreference(value:boolean){
     try{localStorage.setItem(preferenceKey,value?'on':'off');}catch{setError('Your browser could not save this preference.');}
@@ -84,9 +87,17 @@ export function IncomingCalls(){
   }
   useEffect(()=>{
     if(state!=='ringing')return;
-    const ring=()=>{const context=audio.current;if(!context||context.state!=='running')return;const tone=context.createOscillator(),gain=context.createGain();tone.frequency.value=480;gain.gain.setValueAtTime(0.06,context.currentTime);gain.gain.exponentialRampToValueAtTime(0.001,context.currentTime+0.5);tone.connect(gain);gain.connect(context.destination);tone.start();tone.stop(context.currentTime+0.5);};
-    ring();const interval=window.setInterval(ring,1800);return()=>window.clearInterval(interval);
+    let cancelled=false,inFlight=false,failed=false;
+    const ring=async()=>{const context=audio.current;if(cancelled||failed||inFlight||!context||context.state!=='running')return;inFlight=true;try{await applyToneSpeaker(context,readAudioPreferences().outputId);if(cancelled)return;const tone=context.createOscillator(),gain=context.createGain();tone.frequency.value=480;gain.gain.setValueAtTime(.06,context.currentTime);gain.gain.exponentialRampToValueAtTime(.001,context.currentTime+.5);tone.connect(gain);gain.connect(context.destination);tone.start();tone.stop(context.currentTime+.5);}catch(issue){if(!cancelled){failed=true;setSoundReady(false);setError(audioErrorMessage(issue));}}finally{inFlight=false;}};
+    void ring();const interval=window.setInterval(()=>void ring(),1800);return()=>{cancelled=true;window.clearInterval(interval);};
   },[state]);
+  async function answer(useDefaults=false){
+    const call=current.current,receiver=device.current;if(answering||!call||!receiver||state!=='ringing')return;
+    setAnswering(true);setAnswerError('');const preference=useDefaults?{...defaultAudioPreferences}:readAudioPreferences();
+    try{await checkAudioDevices(preference);if(current.current!==call)return;await applyCallSpeaker(receiver,preference);if(current.current!==call)return;call.accept({rtcConstraints:audioConstraints(preference)});}
+    catch(issue){if(current.current===call)setAnswerError(audioErrorMessage(issue));}
+    finally{if(current.current===call)setAnswering(false);}
+  }
   if(!enabled)return null;
   return <div className="incoming-call-bar" data-state={state} aria-live="polite">
     <span className="incoming-call-symbol"><PhoneIncoming size={18} aria-hidden="true"/></span>
@@ -98,9 +109,11 @@ export function IncomingCalls(){
     {error&&<span role="alert" className="text-sm text-destructive">{error}</span>}
     <Dialog open={state==='ringing'||state==='connected'}><DialogContent showCloseButton={false} onEscapeKeyDown={event=>event.preventDefault()} onPointerDownOutside={event=>event.preventDefault()}>
       <DialogHeader><DialogTitle>{state==='ringing'?'Incoming call':'Call connected'}</DialogTitle><DialogDescription>{caller}</DialogDescription></DialogHeader>
+      {(answerError||error)&&<p className="review-message" role="alert">{answerError||error}</p>}
       <div className="flex flex-wrap gap-3">
-        {state==='ringing'?<><Button onClick={()=>{setError('');try{current.current?.accept();}catch{setError('Allow microphone access and try answering again.');}}}>Answer</Button><Button variant="outline" onClick={()=>current.current?.reject()}>Decline</Button></>:<><Button variant="outline" onClick={()=>{current.current?.mute(!muted);setMuted(!muted);}}>{muted?'Unmute':'Mute'}</Button><Button variant="destructive" onClick={()=>current.current?.disconnect()}>Hang up</Button></>}
+        {state==='ringing'?<><Button disabled={answering} onClick={()=>void answer()}>{answering?'Preparing audio...':'Answer'}</Button>{answerError&&<Button variant="info-soft" disabled={answering} onClick={()=>void answer(true)}>Answer with system defaults</Button>}<Button variant="outline" onClick={()=>current.current?.reject()}>Decline</Button></>:<><Button variant="outline" onClick={()=>{current.current?.mute(!muted);setMuted(!muted);}}>{muted?'Unmute':'Mute'}</Button><Button variant="destructive" onClick={()=>current.current?.disconnect()}>Hang up</Button></>}
       </div>
+      {qualityCall&&<CallQualityNotice key={qualityEpoch} call={qualityCall}/>}
       {state==='connected'&&rootSid&&<RecordingControls callSid={rootSid} enabled={true}/>}
       <p className="text-xs text-muted-foreground">Incoming calls appear in <Link href="/console/history" className="underline">Call history</Link>.</p>
     </DialogContent></Dialog>
