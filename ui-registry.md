@@ -22,6 +22,8 @@ Keep the landing-page typography separate from the application.
 
 Owner review queues use shared Card-based summary metrics labelled for the loaded list or current filter. Customer and number review cards separate business identity, facts, intended use and decision actions. Provider balance and account usage appear only in the owner Call costs page; they remain distinct from customer credit, with timestamped snapshots, partial failure states and an authoritative Twilio total rather than a sum of overlapping categories.
 
+The callback reminder sheet renders in a portal and defines its own opaque theme. It uses summary Cards, due-state Badges, a compact empty-state action, grouped callback actions and a sticky follow-ups footer. Email consent remains an explicit Checkbox plus Save action; delivery details and callback explanations use shadcn Accordion.
+
 The dashboard priority banner uses real overdue/due counts. The shadcn Progress bar shows connected / finished calls for the selected period; never invent trends or charts. Incoming-call availability uses a blue/green status strip with an explicit enable action.
 
 Checked the official shadcn Progress registry and reused the installed Radix package. Inspiration: [shadcn dashboard](https://ui.shadcn.com/examples/dashboard), [Tabler](https://tabler.io/admin-template), [TailAdmin](https://demo.tailadmin.com/) and user-supplied Talkify screenshots.
