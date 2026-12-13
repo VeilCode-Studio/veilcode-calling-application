@@ -1,4 +1,6 @@
 import "server-only";
+import {callParticipantSql} from "@/lib/call-participant";
+import {historyViewSql,type HistoryView} from "@/lib/history-view";
 import { randomUUID } from "node:crypto";
 import { reviewDatabase } from "@/lib/review-db";
 import { retentionDays } from "@/lib/review-validation";
@@ -28,6 +30,7 @@ const recordingJson = `jsonb_build_object('sid',r.recording_sid,'status',r.statu
   'channels',r.channels,'createdAt',r.created_at,'expiresAt',r.expires_at,'deletedAt',r.deleted_at)`;
 const callSelect = `SELECT c.call_sid AS "callSid",c.to_number AS "to",c.from_number AS "from",c.country,c.direction,
   c.started_at AS "startedAt",c.status,c.duration_seconds AS duration,c.notes,c.rating,c.bookmarks,
+  (SELECT p.name FROM veilcall_contacts p WHERE p.operator_id=c.operator_id AND p.phone_number=${callParticipantSql} LIMIT 1) AS "contactName",
   COALESCE((SELECT jsonb_agg(${recordingJson} ORDER BY r.created_at) FROM veilcall_recordings r
     WHERE r.call_sid=c.call_sid),'[]'::jsonb) AS recordings FROM veilcall_calls c`;
 
@@ -35,9 +38,9 @@ function serializeCall(row: CallReview & { startedAt: Date | string }): CallRevi
   return { ...row, startedAt: new Date(row.startedAt).toISOString() };
 }
 
-export async function listReviews(operatorId: string, cursor?: { date: string; sid: string }) {
+export async function listReviews(operatorId: string, cursor?: { date: string; sid: string },view:HistoryView='all') {
   const result = await reviewDatabase().query<CallReview & { startedAt: Date }>(`${callSelect}
-    WHERE c.operator_id=$1 ${cursor ? "AND (c.started_at,c.call_sid)<($2::timestamptz,$3)" : ""}
+    WHERE c.operator_id=$1 ${historyViewSql(view)} ${cursor ? "AND (c.started_at,c.call_sid)<($2::timestamptz,$3)" : ""}
     ORDER BY c.started_at DESC,c.call_sid DESC LIMIT 21`, cursor ? [operatorId,cursor.date,cursor.sid] : [operatorId]);
   const items = result.rows.slice(0,20).map(serializeCall);
   const last = items.at(-1);

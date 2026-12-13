@@ -5,8 +5,9 @@ feature separately, and keep controls within existing workflows where possible.
 
 | Release | Scope | Evidence / status |
 | --- | --- | --- |
-| 1 | Correct inbound participants across callbacks, contact matching, reminders, emails and dashboard | Implemented; 206 tests, lint/typecheck and read-only SQL regression passed. Publishing pending |
-| 2 | Missed-call recovery in history, callback actions and optional private voicemail with retention | Pending |
+| 1 | Correct inbound participants across callbacks, contact matching, reminders, emails and dashboard | Pushed in `4aa4022`; 206 tests, lint/typecheck/build and read-only SQL regression passed |
+| 2a | Missed-call history filters, contact matching and callback recovery actions | Verified: 209 tests, lint/typecheck/build, read-only SQL and browser checks at 320/390/768/1440px; published as a separate missed-call recovery commit |
+| 2b | Optional private voicemail with explicit caller choice and retention | Pending |
 | 3 | Owner attention panel and deduplicated alerts for provider balance and operational failures | Pending |
 | 4 | Microphone/speaker selection, microphone check and understandable call quality feedback | Pending |
 | 5 | Customer inbound routing with account isolation and explicit inbound pricing/admission | Pending |

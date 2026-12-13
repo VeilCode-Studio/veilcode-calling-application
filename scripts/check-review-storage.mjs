@@ -9,7 +9,7 @@ const url=new URL(process.env.DIRECT_DATABASE_URL || process.env.DATABASE_URL);
 if (process.env.REVIEW_TEST_HOST) url.hostname=process.env.REVIEW_TEST_HOST;
 const client=new pg.Client({connectionString:url.toString(),connectionTimeoutMillis:15000});
 const validation=loadModule("../src/lib/review-validation.ts");
-const store=loadModule("../src/lib/review-store.ts",{"server-only":{},"@/lib/review-db":{reviewDatabase:()=>client},"@/lib/review-validation":validation});
+const store=loadModule("../src/lib/review-store.ts",{"server-only":{},"@/lib/review-db":{reviewDatabase:()=>client},"@/lib/review-validation":validation,"@/lib/history-view":loadModule("../src/lib/history-view.ts"),"@/lib/call-participant":loadModule("../src/lib/call-participant.ts",{"@/lib/calling-countries":loadModule("../src/lib/calling-countries.ts")})});
 const callSid=`CA${randomBytes(16).toString("hex")}`;
 const recordingSid=`RE${randomBytes(16).toString("hex")}`;
 const user=`user_storage_test_${randomBytes(8).toString("hex")}`;

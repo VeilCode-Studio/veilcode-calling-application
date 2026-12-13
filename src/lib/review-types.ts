@@ -5,6 +5,7 @@ export interface ReviewRecording {
 }
 export interface CallReview {
   direction?: 'inbound' | 'outbound';
+  contactName?:string | null;
   callSid: string; to: string; from: string; country: string; startedAt: string;
   status: string; duration: number; notes: string; rating: number | null;
   bookmarks: ReviewBookmark[]; recordings: ReviewRecording[];

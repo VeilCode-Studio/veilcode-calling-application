@@ -102,3 +102,12 @@ inputs and explicit consent before a quote simulation. Actions have 44px minimum
 height; exclude Checkbox buttons from this rule and let their label provide the
 larger hit target. Owner decisions use Dialog, Select and a revision-bound note.
 Keep the five-item mobile dock; add account destinations to header/footer links.
+### Missed-call recovery
+
+Call history uses the existing shadcn Select, Label, Badge and Button components
+for all/incoming/outgoing/missed views. Filters run on the server before pagination.
+Names match the other participant within the operator account. Missed-call reviews
+offer a callback dialer link and an explicit Schedule callback action in the existing
+follow-up form. Neither action starts a call or saves/completes a follow-up silently.
+Unsaved edits prevent switching views or opening the dialer. Unusable/private and
+unsupported caller numbers have no callback dialer action; notes remain available.

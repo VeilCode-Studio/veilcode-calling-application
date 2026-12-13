@@ -1,3 +1,4 @@
+import {isHistoryView} from "@/lib/history-view";
 import { reviewOperator } from "@/lib/review-auth";
 import { listReviews } from "@/lib/review-store";
 import { callSidPattern } from "@/lib/review-validation";
@@ -6,7 +7,10 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   const operator = await reviewOperator();
   if (operator instanceof Response) return operator;
-  const raw = new URL(request.url).searchParams.get("cursor");
+  const params=new URL(request.url).searchParams;
+  const view=params.get("view")??"all";
+  if(!isHistoryView(view))return voiceJson({error:"Choose a valid call history view."},400);
+  const raw = params.get("cursor");
   let cursor: { date: string; sid: string } | undefined;
   if (raw) {
     try {
@@ -16,6 +20,6 @@ export async function GET(request: Request) {
         typeof cursor.date !== "string" || !Number.isFinite(Date.parse(cursor.date))) throw new Error();
     } catch { return voiceJson({ error:"Invalid history cursor." },400); }
   }
-  try { return voiceJson(await listReviews(operator.userId,cursor)); }
+  try { return voiceJson(await listReviews(operator.userId,cursor,view)); }
   catch { return voiceJson({ error:"Call history is unavailable. Check database configuration." },503); }
 }

@@ -9,7 +9,8 @@ const client=new pg.Client({connectionString:process.env.DATABASE_URL,connection
 const caller='+61412345678',own='+442079460123',sid='CA'+'a'.repeat(32);
 const fixtures=`WITH veilcall_calls AS (
  SELECT '${sid}'::text AS call_sid,'fixture'::text AS operator_id,'${own}'::text AS to_number,'${caller}'::text AS from_number,
- 'inbound'::text AS direction,''::text AS country,now()-interval '1 minute' AS started_at,'completed'::text AS status,30 AS duration_seconds,4 AS rating
+ 'inbound'::text AS direction,''::text AS country,now()-interval '1 minute' AS started_at,'no-answer'::text AS status,0 AS duration_seconds,4 AS rating,''::text AS notes,'[]'::jsonb AS bookmarks
+ UNION ALL SELECT 'CA${'b'.repeat(32)}','fixture','${caller}','${own}','outbound','AU',now()-interval '2 minutes','completed',30,NULL,'','[]'::jsonb
 ), veilcall_contacts AS (
  SELECT 'fixture'::text AS operator_id,'${caller}'::text AS phone_number,'Inbound caller'::text AS name,'Example'::text AS company
  UNION ALL SELECT 'foreign','${caller}','Foreign contact','Other'
@@ -17,7 +18,8 @@ const fixtures=`WITH veilcall_calls AS (
  SELECT '${sid}'::text AS call_sid,'callback_needed'::text AS outcome,now()-interval '1 second' AS callback_at,
  'Return call'::text AS note,NULL::timestamptz AS completed_at,1 AS revision,NULL::int AS reminder_ack_revision
 ), veilcall_recordings AS (
- SELECT '${sid}'::text AS call_sid,'completed'::text AS status,NULL::timestamptz AS deleted_at,now()+interval '1 day' AS expires_at
+ SELECT '${sid}'::text AS call_sid,'completed'::text AS status,NULL::timestamptz AS deleted_at,now()+interval '1 day' AS expires_at,
+ 'RE${'a'.repeat(32)}'::text AS recording_sid,30 AS duration_seconds,1 AS channels,now() AS created_at WHERE false
 ), veilcall_email_preferences AS (
  SELECT 'fixture'::text AS operator_id,'Africa/Kampala'::text AS timezone
 ), veilcall_callback_emails AS (
@@ -35,7 +37,8 @@ const database={query:async(sql,params)=>{
   }
   return client.query(`${fixtures}${sql.startsWith('WITH ')?','+sql.slice(5):' '+sql}`,params);
 }};
-const deps={'server-only':{},'@/lib/review-db':{reviewDatabase:()=>database},'@/lib/call-participant':peer};
+const deps={'server-only':{},'@/lib/review-db':{reviewDatabase:()=>database},'@/lib/call-participant':peer,
+  '@/lib/history-view':loadModule('../src/lib/history-view.ts'),'@/lib/review-validation':loadModule('../src/lib/review-validation.ts')};
 await client.connect();
 try{
   await client.query('BEGIN READ ONLY');
@@ -44,6 +47,12 @@ try{
   const wraps=loadModule('../src/lib/call-wrapup-store.ts',{...deps,'@/lib/followup-store':followups});
   const dashboard=loadModule('../src/lib/dashboard-store.ts',{...deps,'@/lib/dashboard-types':loadModule('../src/lib/dashboard-types.ts')});
   const email=loadModule('../src/lib/email-reminder-store.ts',deps);
+  const history=loadModule('../src/lib/review-store.ts',deps);
+  const missed=await history.listReviews('fixture',undefined,'missed');
+  assert.equal(missed.items.length,1);assert.equal(missed.items[0].contactName,'Inbound caller');assert.equal(missed.items[0].from,caller);
+  assert.equal((await history.listReviews('fixture',undefined,'outbound')).items.length,1);
+  assert.equal((await history.listReviews('fixture',undefined,'all')).items.length,2);
+  assert.equal((await history.listReviews('foreign',undefined,'missed')).items.length,0);
   const list=await followups.listFollowUps('fixture','open');
   assert.equal(list.items[0].phone,caller);assert.equal(list.items[0].name,'Inbound caller');
   assert.equal((await followups.listFollowUps('foreign','open')).items.length,0);

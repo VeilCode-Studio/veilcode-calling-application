@@ -35,3 +35,14 @@ test('verified incoming call records its owner and rings only the mapped receive
     assert.equal(target,'inbound_user_owner');assert.equal(saved.operatorId,'user_owner');assert.equal(saved.direction,'inbound');assert.equal(saved.from,'+12125550123');assert.equal(saved.country,'US');
   }finally{if(account===undefined)delete process.env.TWILIO_ACCOUNT_SID;else process.env.TWILIO_ACCOUNT_SID=account;}
 });
+
+test('refreshing an unanswered incoming call cannot classify the parent announcement as an answered conversation',async()=>{
+  let saved;
+  const parent={direction:'inbound',from:'+61412345678',to:'+442079460123',status:'completed',parentCallSid:null,accountSid:process.env.TWILIO_ACCOUNT_SID,dateCreated:new Date()};
+  const calls=Object.assign(()=>({fetch:async()=>parent}),{list:async()=>[]});
+  const service=loadModule('../src/lib/review-service.ts',{'server-only':{},'@/lib/voice-service':{voiceService:()=>({calls})},'@/lib/review-store':{
+    getReview:async()=>({...parent,direction:'inbound',status:'no-answer',duration:0}),storeCall:async call=>{saved=call;},
+  }});
+  await service.ownedProviderCall('CA'+'a'.repeat(32),'user_owner');
+  assert.equal(saved.status,'no-answer');assert.equal(saved.country,'AU');assert.equal(saved.duration,0);
+});

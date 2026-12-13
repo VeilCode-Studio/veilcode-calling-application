@@ -20,9 +20,9 @@ export async function ownedProviderCall(callSid: string, userId: string) {
   const children = await client.calls.list({ parentCallSid: callSid, limit: 1 });
   const child = inbound ? children.find(call=>call.to===`client:inbound_${userId}`) : children[0];
   await storeCall({ callSid,operatorId:userId,to:inbound?parent.to:child?.to ?? "",from:inbound?parent.from:child?.from ?? "",direction:inbound?'inbound':'outbound',
-    country:child?.to ? parsePhoneNumberFromString(child.to)?.country ?? "" : "",
-    startedAt:parent.startTime ?? parent.dateCreated,status:child?.status ?? parent.status,
-    duration:Math.max(0,Number(child?.duration || 0)) });
+    country:parsePhoneNumberFromString(inbound?parent.from:child?.to??'')?.country ?? "",
+    startedAt:parent.startTime ?? parent.dateCreated,status:child?.status ?? (inbound?stored.status:parent.status),
+    duration:Math.max(0,Number(child?.duration || (inbound?stored.duration:0) || 0)) });
   return { client, parent, child };
 }
 
