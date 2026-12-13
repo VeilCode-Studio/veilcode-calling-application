@@ -14,6 +14,7 @@ Keep the landing-page typography separate from the application.
 | Cards | 18px corners, subtle shared shadow and theme border; 24px insets and 20px internal gaps. Calling credit uses a forest surface; overdue priorities use amber. |
 | Spacing | 24px between sections; 20px on phones. 32px desktop page gutters; 18px phone gutters. Forms retain 14–20px field gaps. Avoid adding margins to a section already in the page grid. |
 | Typography | DM Sans dashboard headings, 28–34px with restrained tracking. Bold DM Sans monetary totals; Instrument Serif is reserved for the dialer aside. Tabular numerals for metrics, credit and usage. |
+| Action colors | Forest primary for calling, blue `info` for prominent navigation, pale blue `info-soft` for supporting actions; destructive actions stay red. Outline navigation links use blue text and a pale blue surface. Keep disabled and keyboard focus states. |
 | Status | Shared shadcn Badge for short passive labels; warm warning and destructive variants include readable text. Alerts retain longer errors, blocked states and required explanations. Badges have no button affordance. |
 | Consent | shadcn Checkbox at 17px inside a full clickable label row. A short bold label precedes supporting text. Agreement and immediate-start choices remain independent and unchecked by default. Button height rules must target `data-slot="button"`, never every `button`. |
 | Loading | `WorkspaceSkeleton` composes existing shadcn Card and Skeleton components for dashboard, billing, tables and detail views. Route fallback and recording placeholders use the same shapes. Shimmer stops under reduced motion. |
@@ -41,6 +42,7 @@ paid quote in `dialer.tsx`. Updated 13 December 2026.
 | Spacing | 20px form section gaps; 14px field gaps; 7px label spacing; shared shadcn insets |
 | States | Shared primary/outline Button, existing focus rings and disabled state |
 | Consent | Unchecked shadcn Checkbox with Label; policy and immediate-start choices separate |
+| Action colors | Forest primary for calling, blue `info` for prominent navigation, pale blue `info-soft` for supporting actions; destructive actions stay red. Outline navigation links use blue text and a pale blue surface. Keep disabled and keyboard focus states. |
 | Status | Shadcn Alert with text, never color alone; passive hold/settlement updates |
 
 Keep owner controls inside the existing Billing page. Saved drafts, published

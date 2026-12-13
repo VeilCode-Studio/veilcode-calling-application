@@ -64,7 +64,7 @@ export function IncomingCalls(){
   return <div className="incoming-call-bar" data-state={state} aria-live="polite">
     <span className="incoming-call-symbol"><PhoneIncoming size={18} aria-hidden="true"/></span>
     <Badge variant="outline"><Radio size={12} aria-hidden="true"/>{state==='available'?'Ready to receive calls':state==='connecting'?'Connecting…':state==='offline'?'Incoming calls off':'Incoming call'}</Badge>
-    <span className="text-xs text-muted-foreground">Keep VeilCall open to receive calls.</span>
+    <span className="incoming-call-hint">Keep VeilCall open to receive calls.</span>
     <Button size="sm" variant="outline" disabled={state==='connecting'||state==='ringing'||state==='connected'} onClick={()=>{if(device.current){release.current?.();setState('offline');}else void connect();}}>{state==='offline'?'Enable incoming calls':'Turn off'}</Button>
     {error&&<span role="alert" className="text-sm text-destructive">{error}</span>}
     <Dialog open={state==='ringing'||state==='connected'}><DialogContent showCloseButton={false} onEscapeKeyDown={event=>event.preventDefault()} onPointerDownOutside={event=>event.preventDefault()}>
