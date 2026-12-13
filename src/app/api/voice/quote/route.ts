@@ -1,3 +1,4 @@
+import {requestQuota} from '@/lib/request-quota';
 import {billingOperator,billingBody,billingApiError} from '@/lib/billing-auth';
 import {BillingError} from '@/lib/billing-config';
 import {requireRealCallingAccess} from '@/lib/billing-call-access';
@@ -10,6 +11,7 @@ export async function GET(){
 }
 export async function POST(request:Request){
   const operator=await billingOperator(request);if(operator instanceof Response)return operator;
+  const limited=await requestQuota(operator.userId,'call-quote');if(limited)return limited;
   try{
     await requireRealCallingAccess(operator.userId);
     const body=await billingBody(request) as Record<string,unknown>|null;

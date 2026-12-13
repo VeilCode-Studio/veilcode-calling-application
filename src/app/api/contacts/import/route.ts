@@ -1,3 +1,4 @@
+import {requestQuota} from '@/lib/request-quota';
 import {reviewOperator} from "@/lib/review-auth";
 import {validateImportRequest,mapImportRows,importReport} from "@/lib/contact-import";
 import {existingContactPhones,importContacts} from "@/lib/contact-import-store";
@@ -15,6 +16,7 @@ async function importBody(request:Request):Promise<unknown> {
 }
 export async function POST(request:Request) {
   const operator=await reviewOperator(request);if (operator instanceof Response) return operator;
+  const limited=await requestQuota(operator.userId,'contact-import');if(limited)return limited;
   let validated;
   try {validated=validateImportRequest(await importBody(request));}
   catch(error){return voiceJson({error:error instanceof Error ? error.message : "Check the CSV file and mappings."},400);}

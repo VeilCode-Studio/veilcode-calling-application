@@ -1,3 +1,4 @@
+import {requestQuota} from '@/lib/request-quota';
 import { numberApiError, numberBody, numberOperator } from "@/lib/number-access";
 import { createNumberRequest } from "@/lib/number-store";
 import { validateNumberRequest } from "@/lib/number-validation";
@@ -6,6 +7,7 @@ import { voiceJson } from "@/lib/voice-responses";
 export const runtime="nodejs";
 export async function POST(request:Request) {
   const operator=await numberOperator(request);if(operator instanceof Response)return operator;
+  const limited=await requestQuota(operator.userId,'number-request');if(limited)return limited;
   try {
     const input=validateNumberRequest(await numberBody(request));
     if(!input)return voiceJson({error:"Choose a number option, enter a label and confirm ownership for an existing international phone number."},400);

@@ -274,6 +274,7 @@ function authorizeRoute({ userId = "user_operator", approved = true, callers = a
     "@clerk/nextjs/server": { auth: async () => ({ userId }) },
     "@/lib/access": { operatorHasAccess: () => approved,isApprovedOperator:()=>true },
     "@/lib/number-access":{numberBody:request=>request.json()},"@/lib/live-calling-store":{},
+    "@/lib/request-quota":{requestQuota:async()=>null},
     "@/lib/do-not-call-store":{assertCanCall:async()=>{if(block)throw new Error("Do Not Call");}},
     "@/lib/call-ticket": ticketModule,
     "@/lib/caller-ids": callerIdsModule,
@@ -325,6 +326,7 @@ test("call authorization refuses globally configured caller IDs outside the oper
 const voiceFormModule=loadModule('../src/lib/voice-webhook.ts',{'server-only':{},'@/lib/voice-service':{}});
 function webhookRoute(config = voiceConfig, approved = true, block = false) {
   const route = loadModule("../src/app/api/voice/twiml/route.ts", {
+    "@/lib/request-quota":{requestQuota:async()=>null},
     "@/lib/do-not-call-store":{assertCanCall:async()=>{if(block)throw new Error("Do Not Call");}},
     "@/lib/call-ticket": ticketModule,
     "@/lib/caller-ids": callerIdsModule,

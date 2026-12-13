@@ -1,3 +1,4 @@
+import {requestQuota} from '@/lib/request-quota';
 import {assertCanCall} from '@/lib/do-not-call-store';
 import { auth } from "@clerk/nextjs/server";
 import { operatorHasAccess as isApprovedOperator } from "@/lib/access";
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
   if (!request.headers.get("content-type")?.startsWith("application/json")) {
     return voiceJson({ error: "Expected JSON." }, 415);
   }
+  const limited=await requestQuota(userId,'call-authorize');if(limited)return limited;
   let body: unknown;
   try { body = await numberBody(request); } catch { return voiceJson({ error: "Invalid request or request too large." }, 400); }
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!['to','from','quoteId','consent'].includes(key)))return voiceJson({error:'Invalid call authorization fields.'},400);

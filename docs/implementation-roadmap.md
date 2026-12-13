@@ -14,7 +14,7 @@ feature separately, and keep controls within existing workflows where possible.
 | 6 | Account-scoped do-not-call controls enforced during outgoing call authorization | Verified: 228 tests, lint/build, isolated suppression and live-pilot SQL regressions, browser checks at 320/390/768/1440px; published separately |
 | 7 | Pull-request tests, lint and type checking | Pushed in `fee3710` plus lockfile repair `c0f7a14`; clean Linux run [49151772063](https://github.com/VeilCode-Studio/veilcode-calling-application/actions/runs/49151772063) passed |
 | 8 | Assisted, auditable account export/deletion requests preserving required billing evidence | Pending |
-| 9 | Durable request throttling for sensitive calling/onboarding/payment endpoints | Pending |
+| 9 | Durable request throttling for sensitive calling/onboarding/payment endpoints | Verified: 230 tests, lint/typecheck/build and rollback SQL for exhaustion, ownership/action isolation, reset and cleanup; published separately |
 
 Preserve live/test separation, owner calling access, recording consent and private
 media, accepted prices, credit holds, provider reconciliation and customer isolation.

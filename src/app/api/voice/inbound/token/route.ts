@@ -1,3 +1,4 @@
+import {requestQuota} from '@/lib/request-quota';
 import {auth} from '@clerk/nextjs/server';
 import twilio from 'twilio';
 import {inboundRoutes,inboundIdentity} from '@/lib/inbound-config';
@@ -7,6 +8,7 @@ export const runtime='nodejs';
 export async function GET(){
   const {userId}=await auth();
   if(!userId)return voiceJson({error:'Sign in to receive calls.'},401);
+  const limited=await requestQuota(userId,'incoming-token');if(limited)return limited;
   try{
     const numbers=inboundRoutes().filter(route=>route.operatorId===userId).map(route=>route.number);
     if(!numbers.length)return voiceJson({enabled:false});

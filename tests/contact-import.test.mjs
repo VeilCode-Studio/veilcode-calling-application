@@ -51,7 +51,7 @@ test("rejected CSV preserves source columns and quotes while neutralizing spread
 const json=(body,status=200)=>Response.json(body,{status});
 function route({operator={userId:"user_test"},existing=[],race=false}={}){
   let reads=0,writes=0;
-  const api=loadModule("../src/app/api/contacts/import/route.ts",{
+  const api=loadModule("../src/app/api/contacts/import/route.ts",{"@/lib/request-quota":{requestQuota:async()=>null},
     "@/lib/review-auth":{reviewOperator:async(request)=>{assert.ok(request);return operator;}},"@/lib/contact-import":csv,"@/lib/voice-responses":{voiceJson:json},
     "@/lib/contact-import-store":{existingContactPhones:async(user)=>{assert.equal(user,"user_test");reads++;return new Set(existing);},importContacts:async(user,contacts)=>{assert.equal(user,"user_test");writes++;return new Set(contacts.filter((item)=>!race || item.country!=="CA").map((item)=>item.phone));}},
   });return {api,counts:()=>({reads,writes})};
