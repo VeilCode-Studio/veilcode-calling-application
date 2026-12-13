@@ -88,6 +88,7 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
       mountedRef.current = false;
       operationRef.current += 1;
       callRef.current?.disconnect();
+      window.dispatchEvent(new CustomEvent('veilcall:outbound',{detail:false}));
       deviceRef.current?.destroy();
     };
   }, []);
@@ -167,7 +168,7 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
     callRef.current = null;
     deviceRef.current?.destroy();
     deviceRef.current = null;
-    busyRef.current = false;
+    busyRef.current = false; window.dispatchEvent(new CustomEvent('veilcall:outbound',{detail:false}));
     setMuted(false);
     setMessage(readOutcome && sid ? "Voice session ended. Checking the telephone call outcome..." : messageText);
     setState("ended");
@@ -179,6 +180,7 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
   }
 
   async function dial(discardDraft=false,acceptedQuote?:LiveQuote) {
+    if(document.documentElement.dataset.incomingCall){setMessage('Finish the incoming call before dialing.');return;}
     if (!configured || busyRef.current || wrapUpBusy) return;
     if (wrapUpDirty && !discardDraft) {setConfirmNextCall(true);return;}
     if (!fromNumber) {
@@ -194,7 +196,7 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
       setMessage(`Enter a valid number for ${selectedCountry.name}, for example ${selectedCountry.example}.`);
       return;
     }
-    busyRef.current = true;
+    busyRef.current = true; window.dispatchEvent(new CustomEvent('veilcall:outbound',{detail:true}));
     setFinishedCall(null);
     setWrapUpDirty(false);
     setWrapUpBusy(false);
@@ -209,7 +211,7 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
         const response=await fetch('/api/voice/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:destination,from:fromNumber})});
         const quote=await response.json();if(operation!==operationRef.current)return;
         if(!response.ok)throw new Error(quote.error||'This route is not available.');
-        setPaidQuote(quote);setQuoteAccepted(false);setState('idle');busyRef.current=false;setMessage('Review the rate and maximum charge before placing this call.');return;
+        setPaidQuote(quote);setQuoteAccepted(false);setState('idle');busyRef.current=false;window.dispatchEvent(new CustomEvent('veilcall:outbound',{detail:false}));setMessage('Review the rate and maximum charge before placing this call.');return;
       }
       if(acceptedQuote&&(acceptedQuote.to!==destination||acceptedQuote.from!==fromNumber||Date.parse(acceptedQuote.expiresAt)<=Date.now()))throw new Error('This rate quote expired or the number changed. Preview a new rate.');
       // Get browser microphone permission before minting the 45-second dial permit.
@@ -250,7 +252,7 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
         deviceRef.current = null;
         setMessage(`${error.message || "Twilio device error."} (Error ${error.code})`);
         setState("error");
-        busyRef.current = false;
+        busyRef.current = false; window.dispatchEvent(new CustomEvent('veilcall:outbound',{detail:false}));
         if (sid) {
           setCallSid(sid);
           if (reviewEnabled) setFinishedCall(sid);
@@ -294,7 +296,7 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
         const sid = call.parameters.CallSid;
         setMessage(`${error.message || "Call failed."} (Error ${error.code})`);
         setState("error");
-        busyRef.current = false;
+        busyRef.current = false; window.dispatchEvent(new CustomEvent('veilcall:outbound',{detail:false}));
         if (sid) {
           setCallSid(sid);
           if (reviewEnabled) setFinishedCall(sid);
@@ -309,7 +311,7 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
       deviceRef.current?.destroy();
       callRef.current = null;
       deviceRef.current = null;
-      busyRef.current = false;
+      busyRef.current = false; window.dispatchEvent(new CustomEvent('veilcall:outbound',{detail:false}));
       setState("error");
       setMessage(error instanceof Error ? error.message : "Unable to place the call.");
       if (sid) {setCallSid(sid);if (reviewEnabled) setFinishedCall(sid);}

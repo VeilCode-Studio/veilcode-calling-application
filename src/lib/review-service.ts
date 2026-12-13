@@ -14,10 +14,12 @@ export async function ownedProviderCall(callSid: string, userId: string) {
   let parent;
   try { parent = await client.calls(callSid).fetch(); }
   catch { throw new ReviewError("Call not found or unavailable.",404); }
-  if (parent.from !== `client:${userId}` || parent.parentCallSid) throw new ReviewError("Call not found.",404);
+  const stored=parent.direction==='inbound'?await getReview(callSid,userId):null;
+  const inbound=stored?.direction==='inbound' && parent.direction==='inbound' && parent.to===stored.to && parent.from===stored.from;
+  if ((!inbound && parent.from !== `client:${userId}`) || parent.parentCallSid || parent.accountSid!==process.env.TWILIO_ACCOUNT_SID) throw new ReviewError("Call not found.",404);
   const children = await client.calls.list({ parentCallSid: callSid, limit: 1 });
-  const child = children[0];
-  await storeCall({ callSid,operatorId:userId,to:child?.to ?? "",from:child?.from ?? "",
+  const child = inbound ? children.find(call=>call.to===`client:inbound_${userId}`) : children[0];
+  await storeCall({ callSid,operatorId:userId,to:inbound?parent.to:child?.to ?? "",from:inbound?parent.from:child?.from ?? "",direction:inbound?'inbound':'outbound',
     country:child?.to ? parsePhoneNumberFromString(child.to)?.country ?? "" : "",
     startedAt:parent.startTime ?? parent.dateCreated,status:child?.status ?? parent.status,
     duration:Math.max(0,Number(child?.duration || 0)) });

@@ -4,6 +4,7 @@ export interface ReviewRecording {
   createdAt: string; expiresAt: string; deletedAt: string | null;
 }
 export interface CallReview {
+  direction?: 'inbound' | 'outbound';
   callSid: string; to: string; from: string; country: string; startedAt: string;
   status: string; duration: number; notes: string; rating: number | null;
   bookmarks: ReviewBookmark[]; recordings: ReviewRecording[];

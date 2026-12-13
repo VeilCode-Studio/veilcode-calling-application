@@ -1,4 +1,5 @@
 import 'server-only';
+import {getReview} from '@/lib/review-store';
 import {parsePhoneNumberFromString} from 'libphonenumber-js/max';
 import {voiceService} from '@/lib/voice-service';
 import {claimCostCalls,costRecordingReferences,saveCallCosts,failCallCosts,dueCostCalls,saveStorageCost,type CostSource} from '@/lib/call-cost-store';
@@ -12,7 +13,9 @@ function resource(record:{sid:string;status:string;duration:unknown;price:unknow
 export async function reconcileCallCost(source:CostSource):Promise<void> {
   const client=voiceService(),accountSid=process.env.TWILIO_ACCOUNT_SID?.trim();
   const parent=await client.calls(source.callSid).fetch();
-  if(parent.sid!==source.callSid || parent.accountSid!==accountSid || parent.parentCallSid || parent.from!==`client:${source.operatorId}`)
+  const owned=parent.direction==='inbound'?await getReview(source.callSid,source.operatorId):null;
+  const inbound=owned?.direction==='inbound'&&parent.direction==='inbound'&&parent.to===owned.to&&parent.from===owned.from;
+  if(parent.sid!==source.callSid || parent.accountSid!==accountSid || parent.parentCallSid || (!inbound&&parent.from!==`client:${source.operatorId}`))
     throw new Error('Provider call ownership does not match.');
   const [children,recordings,stored]=await Promise.all([
     client.calls.list({parentCallSid:parent.sid,limit:11}),
@@ -24,7 +27,7 @@ export async function reconcileCallCost(source:CostSource):Promise<void> {
   if(children.some(child=>child.accountSid!==accountSid || child.parentCallSid!==parent.sid || !/^CA[0-9a-f]{32}$/i.test(child.sid)) ||
     recordings.some(record=>record.accountSid!==accountSid || record.callSid!==parent.sid || !/^RE[0-9a-f]{32}$/i.test(record.sid)))
     throw new Error('Provider resource association does not match.');
-  const resources=[resource(parent,'browser'),...children.map(child=>resource(child,'telephone')),...recordings.map(record=>resource(record,'recording'))];
+  const resources=[resource(parent,inbound?'telephone':'browser'),...children.map(child=>resource(child,inbound?'browser':'telephone')),...recordings.map(record=>resource(record,'recording'))];
   const seen=new Set(resources.map(item=>item.sid));
   if(seen.size!==resources.length)throw new Error('Duplicate provider resource.');
   // Deleted audio can disappear from provider lists. Keep its known charge, or
@@ -37,7 +40,7 @@ export async function reconcileCallCost(source:CostSource):Promise<void> {
   // A completed browser call without its expected telephone leg may reflect
   // delayed provider discovery. Keep the known browser charge but not a final total.
   const discoveryComplete=parent.status!=='completed' || children.length>0;
-  await saveCallCosts(source,accountSid!,routes.length===1 ? routes[0] : routes.length ? 'Multiple telephone routes' : discoveryComplete ? 'Browser only' : 'Telephone leg pending',resources,discoveryComplete);
+  await saveCallCosts(source,accountSid!,inbound?'Incoming call':routes.length===1 ? routes[0] : routes.length ? 'Multiple telephone routes' : discoveryComplete ? 'Browser only' : 'Telephone leg pending',resources,discoveryComplete);
 }
 async function syncSource(source:CostSource):Promise<boolean> {
   try{await reconcileCallCost(source);return true;}

@@ -41,7 +41,7 @@ export function CallReviewPanel({ call, onDirtyChange, onUpdated }: {
   },[refresh]);
   function changed() { setDirty(true); setMessage(""); }
   return <section className="review-panel" aria-label="Selected call review">
-    <div className="review-panel-heading"><div><span className="terminal-overline">CONVERSATION / REVIEW</span><h2>{call.to || "Unknown recipient"}</h2></div><Button variant="ghost" type="button" className="review-icon-button" disabled={loading} aria-label="Refresh recording availability" onClick={() => {
+    <div className="review-panel-heading"><div><span className="terminal-overline">CONVERSATION / REVIEW</span><h2>{(call.direction==='inbound'?call.from:call.to) || "Unknown caller"}</h2></div><Button variant="ghost" type="button" className="review-icon-button" disabled={loading} aria-label="Refresh recording availability" onClick={() => {
       setLoading(true); refresh().catch((issue) => setMessage(issue.message)).finally(() => { if (mounted.current) setLoading(false); });
     }}><RefreshCw size={17}/></Button></div>
     <dl className="review-call-facts"><div><dt>CALLED FROM</dt><dd>{call.from || "Not available"}</dd></div><div><dt>TELEPHONE DURATION</dt><dd>{Math.floor(call.duration/60)}m {call.duration%60}s</dd></div><div><dt>CALL STATUS</dt><dd>{call.status.replaceAll("-"," ")}</dd></div></dl>

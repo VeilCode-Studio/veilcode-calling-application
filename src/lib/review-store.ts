@@ -6,12 +6,12 @@ import type { CallReview, ReviewRecording, ReviewInput } from "@/lib/review-type
 
 export interface CallMetadata {
   callSid: string; operatorId: string; to: string; from: string; country: string;
-  startedAt: Date; status: string; duration: number;
+  startedAt: Date; status: string; duration: number; direction?: 'inbound' | 'outbound';
 }
 export async function storeCall(call: CallMetadata) {
   await reviewDatabase().query(`INSERT INTO veilcall_calls
-    (call_sid,operator_id,to_number,from_number,country,started_at,status,duration_seconds)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+    (call_sid,operator_id,to_number,from_number,country,started_at,status,duration_seconds,direction)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
     ON CONFLICT (call_sid) DO UPDATE SET
       to_number=CASE WHEN EXCLUDED.to_number<>'' THEN EXCLUDED.to_number ELSE veilcall_calls.to_number END,
       from_number=CASE WHEN EXCLUDED.from_number<>'' THEN EXCLUDED.from_number ELSE veilcall_calls.from_number END,
@@ -21,12 +21,12 @@ export async function storeCall(call: CallMetadata) {
         AND EXCLUDED.status NOT IN ('completed','failed','busy','no-answer','canceled') THEN veilcall_calls.status ELSE EXCLUDED.status END,
       duration_seconds=GREATEST(veilcall_calls.duration_seconds,EXCLUDED.duration_seconds),updated_at=now()
     WHERE veilcall_calls.operator_id=EXCLUDED.operator_id`,
-  [call.callSid,call.operatorId,call.to,call.from,call.country,call.startedAt,call.status,call.duration]);
+  [call.callSid,call.operatorId,call.to,call.from,call.country,call.startedAt,call.status,call.duration,call.direction??'outbound']);
 }
 
 const recordingJson = `jsonb_build_object('sid',r.recording_sid,'status',r.status,'duration',r.duration_seconds,
   'channels',r.channels,'createdAt',r.created_at,'expiresAt',r.expires_at,'deletedAt',r.deleted_at)`;
-const callSelect = `SELECT c.call_sid AS "callSid",c.to_number AS "to",c.from_number AS "from",c.country,
+const callSelect = `SELECT c.call_sid AS "callSid",c.to_number AS "to",c.from_number AS "from",c.country,c.direction,
   c.started_at AS "startedAt",c.status,c.duration_seconds AS duration,c.notes,c.rating,c.bookmarks,
   COALESCE((SELECT jsonb_agg(${recordingJson} ORDER BY r.created_at) FROM veilcall_recordings r
     WHERE r.call_sid=c.call_sid),'[]'::jsonb) AS recordings FROM veilcall_calls c`;

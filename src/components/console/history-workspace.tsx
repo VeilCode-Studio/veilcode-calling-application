@@ -73,9 +73,9 @@ export function HistoryWorkspace({ configured,initialCall,initialError }: { conf
                 if (call.callSid === selected) return;
                 if (dirty) { setPendingCall(call.callSid); return; }
                 setDirty(false); setSelected(call.callSid);
-              }}><span className="history-call-top"><strong>{call.to || "Unknown recipient"}</strong><span>{call.country || "—"}</span></span>
+              }}><span className="history-call-top"><strong>{(call.direction==='inbound'?call.from:call.to) || "Unknown caller"}</strong><span>{call.country || "—"}</span></span>
               <span>{new Date(call.startedAt).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}</span>
-              <span className="history-call-bottom"><Badge className={`review-status review-status-${call.status}`}>{call.status.replaceAll("-"," ")}</Badge><span>{Math.floor(call.duration/60)}:{String(call.duration%60).padStart(2,"0")} {call.recordings.some((recording) => !recording.deletedAt) ? "· Audio" : ""}</span></span>
+              <span className="history-call-bottom"><Badge className={`review-status review-status-${call.status}`}>{call.direction==='inbound'?'Incoming ? ':''}{call.direction==='inbound'&&['no-answer','busy','canceled'].includes(call.status)?'Missed':call.status.replaceAll("-"," ")}</Badge><span>{Math.floor(call.duration/60)}:{String(call.duration%60).padStart(2,"0")} {call.recordings.some((recording) => !recording.deletedAt) ? "· Audio" : ""}</span></span>
             </Button>)}
             {nextCursor && <Button variant="ghost" type="button" className="review-small-button history-load-more" disabled={loading} onClick={async () => {
               setLoading(true); setError("");
