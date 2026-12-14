@@ -1,4 +1,5 @@
 import "server-only";
+import {requireLaunchFeature} from '@/lib/launch-controls';
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { getApprovedCallerIds } from "@/lib/caller-ids";
 import { voiceService, voiceWebhookUrl } from "@/lib/voice-service";
@@ -42,6 +43,7 @@ export async function administerNumberRequest(id:string,actor:string,input:Numbe
   if (input.action==="approve" && request.phone) assertNotConfiguredNumber(request.phone);
   let provisioned;
   if (input.action==="fulfill" && input.phone) {
+    await requireLaunchFeature('new_numbers');
     if (request.kind!=="new" || request.status!=="approved" || request.revision!==input.expectedRevision) throw new NumberSetupError("Reload this approved new-number request before assigning a number.",409);
     assertNotConfiguredNumber(input.phone);
     if (parsePhoneNumberFromString(input.phone)?.country!==request.numberCountry) throw new NumberSetupError("The assigned number must match the requested country.",400);

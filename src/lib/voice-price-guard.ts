@@ -36,3 +36,13 @@ export async function assertVoicePriceCovered(to:string,from:string,price:DraftP
   catch{throw unavailable();}
   coveredVoicePrice(snapshot,to,from,price);
 }
+
+export async function quotedSelfServicePrice(to:string,from:string,base:DraftPrice):Promise<DraftPrice>{
+ let snapshot:unknown;try{snapshot=await voiceService().pricing.v2.voice.numbers(to).fetch({originationNumber:from});}catch{throw unavailable();}
+ // Validate every binding and prefix with the existing canonical tariff guard.
+ coveredVoicePrice(snapshot,to,from,{rateMicro:100000000,feeMicro:100000000});
+ const rows=(snapshot as {outboundCallPrices:{originationPrefixes:string[];currentPrice:string}[]}).outboundCallPrices;
+ const supplier=Math.max(...rows.filter(row=>row.originationPrefixes.some(prefix=>prefix==='ALL'||from.slice(1).startsWith(prefix))).map(row=>draftDollarMicro(String(row.currentPrice),true)));
+ const price={rateMicro:Math.max(base.rateMicro,Math.ceil((supplier+7000)*1.5/1000)*1000),feeMicro:Math.max(base.feeMicro,4000)};
+ if(price.rateMicro>100000000)throw unavailable();coveredVoicePrice(snapshot,to,from,price);return price;
+}

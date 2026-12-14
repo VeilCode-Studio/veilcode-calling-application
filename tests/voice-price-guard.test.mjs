@@ -41,6 +41,15 @@ test('provider requests bind the outgoing number and outages expose no raw provi
   assert.deepEqual(calls,[{destination:to,options:{originationNumber:from}}]);
   await assert.rejects(guard(async()=>{throw Error('private provider response');}).assertVoicePriceCovered(to,from,price),e=>e.status===503&&!e.message.includes('private'));
 });
+
+test('automatic verified-caller quotes cover the highest matching cost plus allowance and margin',async()=>{
+ const origin='+256750123456',data=snapshot('0.0305',origin);
+ data.outboundCallPrices.push({currentPrice:'0.473',originationPrefixes:['256']});
+ assert.deepEqual(await guard(async()=>data).quotedSelfServicePrice(to,origin,price),{rateMicro:720000,feeMicro:10000});
+ assert.deepEqual(await guard().quotedSelfServicePrice(to,from,price),price);
+ await assert.rejects(guard(async()=>({...data,priceUnit:'GBP'})).quotedSelfServicePrice(to,origin,price),e=>e.status===503);
+ await assert.rejects(guard(async()=>{throw Error('private');}).quotedSelfServicePrice(to,origin,price),e=>e.status===503&&!e.message.includes('private'));
+});
 test('paid admission checks supplier prices before saving a quote or changing held credit',async()=>{
   const account={id:'account',mode:'live',blocked:false,subscriptionStatus:'active',paidUntil:new Date(Date.now()+86400000).toISOString(),balanceMicro:10000000,heldMicro:0};
   for(const outcome of ['cost','outage','access','ok']){
@@ -55,7 +64,7 @@ test('paid admission checks supplier prices before saving a quote or changing he
     }};
     const provider=guard(async()=>{requests.push('pricing');if(outcome==='outage')throw Error('outage');return snapshot(outcome==='cost'?'0.32':'0.03050');});
     const billingRates=loadModule('../src/lib/billing-rates.ts',{'server-only':{},'@/lib/billing-config':config});
-    const live=loadModule('../src/lib/live-calling-store.ts',{'@/lib/do-not-call-store':{assertCanCall:async()=>{}},'server-only':{},'@/lib/billing-config':{...config,liveBillingEnabled:()=>true},
+    const live=loadModule('../src/lib/live-calling-store.ts',{'@/lib/trial-credit':loadModule('../src/lib/trial-credit.ts',{'server-only':{},'@/lib/billing-config':config,'@/lib/review-db':{}}),'@/lib/self-service-values':loadModule('../src/lib/self-service-values.ts'),'@/lib/do-not-call-store':{assertCanCall:async()=>{}},'server-only':{},'@/lib/billing-config':{...config,liveBillingEnabled:()=>true},
       '@/lib/customer-access':{billingTransaction:run=>run(database)},'@/lib/billing-store':{getBillingAccount:async()=>account,lockBillingAccount:async()=>account,expireUnusedReservations:async()=>{}},
       '@/lib/billing-rates':billingRates,'@/lib/pilot-values':{pilotOfferIssues:()=>[]},'@/lib/rate-draft-types':routes,'@/lib/destination':{validateCallingDestination:value=>value},'@/lib/voice-price-guard':provider});
     if(outcome==='ok'){const quote=await live.createLiveQuote('user_fixture',to,from);assert.equal(quote.heldMicro,460000);}

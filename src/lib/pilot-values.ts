@@ -12,7 +12,8 @@ function policyUrl(value:unknown):string {
 }
 export function pilotOfferInput(value:unknown):PilotOffer {
   if(!record(value))throw new BillingError('Enter the pilot offer details.');
-  keys(value,['monthlyCents','topups','priceId','policies','taxReviewed','policiesApproved','rates','operator']);
+  keys(value,['selfServe','monthlyCents','topups','priceId','policies','taxReviewed','policiesApproved','rates','operator']);
+  if(value.selfServe!==undefined&&typeof value.selfServe!=='boolean')throw new BillingError('Choose a valid onboarding release state.');
   const {monthlyCents,topups,priceId,policies,taxReviewed,policiesApproved,rates,operator}=value;
   if(monthlyCents!==null&&(!Number.isSafeInteger(monthlyCents)||Number(monthlyCents)<100||Number(monthlyCents)>100000))throw new BillingError('Monthly price must be $1–$1,000, or left undecided.');
   if(!Array.isArray(topups)||topups.length>5||topups.some(n=>!Number.isSafeInteger(n)||n<100||n>100000)||new Set(topups).size!==topups.length)throw new BillingError('Use up to five different credit amounts, from $1–$1,000.');
@@ -37,12 +38,13 @@ export function pilotOfferInput(value:unknown):PilotOffer {
     }
     if(Object.keys(parsed).length)parsedRates[from]=parsed;
   }
-  return {monthlyCents:monthlyCents as number|null,topups:[...topups].sort((a,b)=>a-b),priceId,
+  return {...(value.selfServe===true?{selfServe:true}:{}),monthlyCents:monthlyCents as number|null,topups:[...topups].sort((a,b)=>a-b),priceId,
     policies:{terms:policyUrl(policies.terms),privacy:policyUrl(policies.privacy),recording:policyUrl(policies.recording),credit:policyUrl(policies.credit),revision:policies.revision.trim()},taxReviewed,policiesApproved,
     operator:{name:String(operator.name).trim(),country:String(operator.country).trim(),address:String(operator.address).trim(),email:String(operator.email).trim()},rates:parsedRates};
 }
 export function pilotOfferIssues(offer:PilotOffer):string[] {
   const issues:string[]=[];
+  if(offer.selfServe&&offer.policies.revision!=='2026-12-self-service-v1')issues.push('Use the self-service policy edition before enabling automatic signup and trial credit.');
   if(offer.monthlyCents===null)issues.push('Approve a monthly USD price.');
   if(!offer.priceId)issues.push('Configure the matching live Stripe monthly Price.');
   if(!offer.topups.length)issues.push('Approve calling-credit purchase amounts.');

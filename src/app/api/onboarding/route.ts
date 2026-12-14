@@ -4,12 +4,13 @@ import { getApprovedCallerIds } from "@/lib/caller-ids";
 import { operatorHasAccess as isApprovedOperator } from "@/lib/access";
 import { numberVerificationEnabled } from "@/lib/number-service";
 import { voiceJson } from "@/lib/voice-responses";
+import {launchControls} from '@/lib/launch-controls';
 export const runtime="nodejs";
 export async function GET() {
   const operator=await numberOperator();if(operator instanceof Response)return operator;
   try {
     const [profile,requests,identities]=await Promise.all([getBusinessProfile(operator.userId),listNumberRequests(operator.userId),listCallerIdentities(operator.userId)]);
-    return voiceJson({profile,requests,identities,legacyCallerIds:operator.userId===legacyCallerOwner() ? getApprovedCallerIds() : [],
+    return voiceJson({profile,requests,identities,newNumberRequestsEnabled:(await launchControls()).new_numbers,legacyCallerIds:operator.userId===legacyCallerOwner() ? getApprovedCallerIds() : [],
       operatorApproved:await isApprovedOperator(operator.userId),admin:isNumberAdmin(operator.userId),verificationEnabled:numberVerificationEnabled()});
   } catch(error){return numberApiError(error);}
 }

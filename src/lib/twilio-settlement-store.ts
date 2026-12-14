@@ -1,3 +1,4 @@
+import {assertCallFunding} from '@/lib/trial-credit';
 import {assertCanCall} from '@/lib/do-not-call-store';
 import 'server-only';
 import {randomUUID} from 'node:crypto';
@@ -16,23 +17,23 @@ export async function bindTwilioReservation(id:string,operatorId:string,to:strin
   const reservation=await getCallReservation(id);
   if(!reservation || reservation.mode!=='live' || reservation.operatorId!==operatorId || reservation.to!==to || reservation.from!==from ||
     !realTwilioAccount(accountSid) || !/^CA[0-9a-f]{32}$/.test(parentSid) || !Number.isInteger(reservation.maxSeconds) ||
-    reservation.maxSeconds<60 || reservation.maxSeconds>300 || !/^\+[1-9]\d{7,14}$/.test(to) || !/^\+[1-9]\d{7,14}$/.test(from))
+    reservation.maxSeconds<60 || reservation.maxSeconds>300 || (reservation.funding==='trial'&&reservation.maxSeconds>180) || !/^\+[1-9]\d{7,14}$/.test(to) || !/^\+[1-9]\d{7,14}$/.test(from))
     throw new BillingError('The live call permit does not match.',403);
   return billingTransaction(async client=>{
     const account=await lockBillingAccount(client,reservation.accountId);
-    if(account.mode!=='live' || account.blocked || account.subscriptionStatus!=='active' || !account.paidUntil || new Date(account.paidUntil).getTime()<=Date.now())
-      throw new BillingError('Calling access is paused.',403);
+    await assertCallFunding(client,account,reservation.funding??'paid');
     const quote=(await client.query(`SELECT q.offer_id AS "offerId" FROM veilcall_call_reservations r
       JOIN veilcall_prepaid_quotes q ON q.id=r.quote_id WHERE r.id=$1 AND q.account_id=r.account_id`,[id])).rows[0];
     if(!quote?.offerId)throw new BillingError('An approved live offer is required.',403);
     await assertCanCall(operatorId,to,client);
-    await assertLiveAdmission(client,operatorId,from,quote.offerId);
+    const release=await assertLiveAdmission(client,operatorId,from,quote.offerId);
+    if(reservation.funding==='trial'&&!release.config.selfServe)throw new BillingError('Free trial calling is paused.',402);
     const result=await client.query(`UPDATE veilcall_call_reservations r SET status='active',call_sid=$2
       WHERE r.id=$1 AND r.status='reserved' AND r.expires_at>now() AND r.rate_accepted_at IS NOT NULL
         AND r.rate_acceptance_version='prepaid-live-v1' AND EXISTS (
           SELECT 1 FROM veilcall_prepaid_quotes q WHERE q.id=r.quote_id AND q.account_id=r.account_id
             AND q.to_number=r.to_number AND q.from_number=r.from_number AND q.rate_micro=r.rate_micro
-            AND q.fee_micro=r.fee_micro AND q.max_seconds=r.max_seconds AND q.held_micro=r.held_micro AND q.route=r.route
+            AND q.fee_micro=r.fee_micro AND q.funding=r.funding AND q.max_seconds=r.max_seconds AND q.held_micro=r.held_micro AND q.route=r.route
         ) RETURNING id`,[id,parentSid]);
     if(!result.rowCount)throw new BillingError('This live call permit is unaccepted, already used or expired.',403);
     await client.query(`INSERT INTO veilcall_twilio_settlements(reservation_id,account_sid,parent_sid,next_attempt_at)

@@ -19,7 +19,7 @@ async function environment(values,run){
   finally{for(const [key,value]of Object.entries(previous)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 }
 function access({userId="user_customer",approved=true}={}){
-  return loadModule("../src/lib/number-access.ts",{"server-only":{},"@clerk/nextjs/server":{auth:async()=>({userId})},
+  return loadModule("../src/lib/number-access.ts",{"@/lib/launch-controls":{launchControls:async()=>({new_numbers:false}),requireLaunchFeature:async()=>{}},"@/lib/billing-auth":{},"server-only":{},"@clerk/nextjs/server":{auth:async()=>({userId})},
     "@/lib/access":{isApprovedOperator:()=>approved},"@/lib/voice-responses":{voiceJson:json,isSameOrigin:request=>request.headers.get("origin")==="https://app.test"},"@/lib/number-errors":errors});
 }
 function request(path="/api/onboarding",body,origin="https://app.test"){
@@ -69,7 +69,7 @@ test("onboarding JSON enforces content type and byte limits even without Content
 });
 test("each operator sees only assigned active caller IDs and only the legacy owner has outage fallback",async()=>{
   function callers({owner="user_owner",configured=true,fail=false}={}){
-    return loadModule("../src/lib/operator-caller-ids.ts",{"server-only":{},"@/lib/caller-ids":{getApprovedCallerIds:()=>[{number:"+442079460123",label:"Legacy"}]},
+    return loadModule("../src/lib/operator-caller-ids.ts",{"@/lib/launch-controls":{launchControls:async()=>({new_numbers:false}),requireLaunchFeature:async()=>{}},"@/lib/billing-auth":{},"server-only":{},"@/lib/caller-ids":{getApprovedCallerIds:()=>[{number:"+442079460123",label:"Legacy"}]},
       "@/lib/number-access":{legacyCallerOwner:()=>owner},"@/lib/review-db":{reviewStorageConfigured:()=>configured},
       "@/lib/number-store":{listCallerIdentities:async(user)=>{if(fail)throw new Error("database");return [{number:phone,label:user,source:"verified",status:"active"},{number:"+61412345678",label:"Revoked",status:"revoked"}];}}});
   }
@@ -93,7 +93,7 @@ test("Voice tokens are denied before JWT creation when an approved operator has 
 
 test("setup and admin reads reject absent or insufficient sessions before touching storage",async()=>{
   for(const [path,status] of [["../src/app/api/onboarding/route.ts",401],["../src/app/api/onboarding/admin/route.ts",403]]){
-    const handlers=loadModule(path,{"@/lib/request-quota":{requestQuota:async()=>null},"@/lib/number-access":{numberOperator:async()=>json({error:"Denied"},status)},
+    const handlers=loadModule(path,{"@/lib/launch-controls":{launchControls:async()=>({new_numbers:false}),requireLaunchFeature:async()=>{}},"@/lib/billing-auth":{},"@/lib/request-quota":{requestQuota:async()=>null},"@/lib/number-access":{numberOperator:async()=>json({error:"Denied"},status)},
       "@/lib/number-store":{},"@/lib/caller-ids":{},"@/lib/access":{},"@/lib/number-service":{},"@/lib/voice-responses":{voiceJson:json}});
     assert.equal((await handlers.GET(request())).status,status);
   }
@@ -101,7 +101,7 @@ test("setup and admin reads reject absent or insufficient sessions before touchi
 
 function route(path,{operator={userId:"user_customer"},body=profile,store={},service={}}={}){
   const events=[];const base=access();
-  const handlers=loadModule(path,{"@/lib/request-quota":{requestQuota:async()=>null},"@/lib/number-access":{...base,numberOperator:async(req,admin)=>{events.push(["auth",!!req,!!admin]);return operator;},
+  const handlers=loadModule(path,{"@/lib/launch-controls":{launchControls:async()=>({new_numbers:false}),requireLaunchFeature:async()=>{}},"@/lib/billing-auth":{},"@/lib/request-quota":{requestQuota:async()=>null},"@/lib/number-access":{...base,numberOperator:async(req,admin)=>{events.push(["auth",!!req,!!admin]);return operator;},
     numberBody:async()=>{events.push("body");return body;}},"@/lib/number-validation":validation,"@/lib/number-store":store,
     "@/lib/number-service":service,"@/lib/voice-responses":{voiceJson:json}});
   return {module:handlers,events};
@@ -139,7 +139,7 @@ function service({failure,beginFailure,record=savedRequest,numbers=[],validation
   const events=[];
   const provider={validationRequests:{create:async(input)=>{events.push(["provider",input]);if(failure)throw failure;return {phoneNumber:phone,accountSid,callSid,validationCode:"123456",...validationOverride};}},
     incomingPhoneNumbers:{list:async(input)=>{events.push(["lookup",input]);return numbers;}}};
-  const handlers=loadModule("../src/lib/number-service.ts",{"server-only":{},"@/lib/caller-ids":{getApprovedCallerIds:()=>[{number:"+442079460123",label:"Legacy"}]},
+  const handlers=loadModule("../src/lib/number-service.ts",{"@/lib/launch-controls":{launchControls:async()=>({new_numbers:false}),requireLaunchFeature:async()=>{}},"@/lib/billing-auth":{},"server-only":{},"@/lib/caller-ids":{getApprovedCallerIds:()=>[{number:"+442079460123",label:"Legacy"}]},
     "@/lib/voice-service":{voiceService:()=>provider,voiceWebhookUrl:path=>new URL(path,"https://app.test").href},"@/lib/number-errors":errors,
     "@/lib/number-store":{getNumberRequest:async(id,user)=>{events.push(["request",id,user]);return record;},beginNumberVerification:async()=>{events.push("admission");if(beginFailure)throw beginFailure;return attempt;},
       attachNumberVerification:async(...args)=>events.push(["attached",...args]),failNumberVerification:async(...args)=>events.push(["failed",...args]),reviewNumberRequest:async(...args)=>events.push(["review",...args])}});
@@ -177,7 +177,7 @@ test("new-number assignment only reads already-owned voice numbers in the reques
 });
 
 const callbackPath=`/api/onboarding/numbers/verification/callback?attempt=${attemptId}`;
-const actualWebhook=loadModule("../src/lib/voice-webhook.ts",{"server-only":{},"@/lib/voice-service":{voiceWebhookUrl:path=>new URL(path,"https://app.test").href}});
+const actualWebhook=loadModule("../src/lib/voice-webhook.ts",{"@/lib/launch-controls":{launchControls:async()=>({new_numbers:false}),requireLaunchFeature:async()=>{}},"@/lib/billing-auth":{},"server-only":{},"@/lib/voice-service":{voiceWebhookUrl:path=>new URL(path,"https://app.test").href}});
 function callback({stored=attempt,caller={phoneNumber:phone,accountSid,sid:providerSid}}={}){
   const completed=[];let reads=0;
   const handlers=loadModule("../src/app/api/onboarding/numbers/verification/callback/route.ts",{"@/lib/voice-webhook":actualWebhook,"@/lib/number-validation":validation,

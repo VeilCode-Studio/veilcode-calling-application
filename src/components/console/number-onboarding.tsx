@@ -51,7 +51,7 @@ export function NumberOnboarding() {
         <Card><CardHeader><span className="number-step">01 / PROFILE DETAILS</span><CardTitle>Introduce yourself or your business</CardTitle><CardDescription>Tell us who will use the number and what you’ll be calling about.</CardDescription></CardHeader>
           <CardContent><BusinessProfileForm key={JSON.stringify(summary.profile)} profile={summary.profile} busy={busy} onSave={input=>save("/api/onboarding/profile","PUT",input,"Profile details saved.")}/></CardContent></Card>
         <Card><CardHeader><span className="number-step">02 / CALLING NUMBER</span><CardTitle>Choose how to get connected</CardTitle><CardDescription>Every number is reviewed and assigned to your account.</CardDescription></CardHeader>
-          <CardContent>{summary.profile ? <NumberRequestForm busy={busy} onSubmit={input=>save("/api/onboarding/numbers","POST",input,"Number request submitted for review.")}/>
+          <CardContent>{summary.profile ? <NumberRequestForm busy={busy} newNumbersEnabled={summary.newNumberRequestsEnabled===true} onSubmit={input=>save("/api/onboarding/numbers","POST",input,"Number request submitted for review.")}/>
             : <div className="number-empty"><Phone aria-hidden="true"/><p>Save your profile details to choose your calling number.</p></div>}</CardContent></Card>
       </div>
       <p className="number-feedback" role="status">{message}</p>

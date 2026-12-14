@@ -2,9 +2,9 @@ name: Verify application
 
 on:
   pull_request:
-    branches: [master]
-  push:
     branches: [master, feat/pilot-reliability]
+  push:
+    branches: [master, feat/pilot-reliability, feat/self-service-onboarding]
   workflow_dispatch:
 
 permissions:
