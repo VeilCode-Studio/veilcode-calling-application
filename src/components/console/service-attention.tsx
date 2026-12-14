@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
 import Link from 'next/link';
-import {Activity,AlertTriangle,CheckCircle2,ExternalLink,RefreshCw,Save} from 'lucide-react';
+import {Activity,AlertTriangle,CheckCircle2,Clock3,ExternalLink,RefreshCw,Save,ShieldCheck} from 'lucide-react';
 import {Card,CardContent,CardHeader,CardTitle} from '@/components/ui/card';
 import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
@@ -18,7 +18,7 @@ export function ServiceAttention(){
   const load=useCallback(async(signal?:AbortSignal)=>{
     const response=await fetch('/api/admin/service-health',{cache:'no-store',signal}),value=await response.json();
     if(!response.ok)throw new Error(value.error||'Service checks could not be loaded.');
-    if(!signal?.aborted){setData(value);}
+    if(!signal?.aborted){setData(value);setError('');}
     return value as ServiceHealthReport;
   },[]);
   useEffect(()=>{
@@ -28,10 +28,11 @@ export function ServiceAttention(){
     return()=>{controller.abort();window.clearInterval(timer);};
   },[load]);
   const attention=data?.checks.filter(check=>check.status!=='ok')??[],warnings=attention.filter(check=>check.status==='warning');
-  return <Card className="service-attention"><CardHeader><div className="service-attention-heading"><div className="flex items-center gap-3"><Activity className="text-emerald-700" aria-hidden="true"/><CardTitle role="heading" aria-level={2}>Service checks</CardTitle><Badge variant="outline">Owner only</Badge></div><Badge variant={warnings.length?'warning':'outline'}>{!data?'Checking':warnings.length?`${warnings.length} need attention`:attention.length?'Verification pending':'All clear'}</Badge></div></CardHeader><CardContent className="space-y-4">
+  const SummaryIcon=error?AlertTriangle:!data?RefreshCw:warnings.length?AlertTriangle:attention.length?Clock3:CheckCircle2;
+  return <Card className="service-attention"><CardHeader><div className="service-attention-heading"><div className="flex items-center gap-3"><Activity className="text-emerald-700" aria-hidden="true"/><CardTitle role="heading" aria-level={2}>Service checks</CardTitle><Badge variant="owner"><ShieldCheck aria-hidden="true"/>Owner only</Badge></div><Badge variant={error?'destructive':!data?'info':warnings.length?'warning':attention.length?'pending':'success'}><SummaryIcon aria-hidden="true"/>{error?'Checks unavailable':!data?'Checking services':warnings.length?`${warnings.length} need attention`:attention.length?'Checks pending':'All clear'}</Badge></div></CardHeader><CardContent className="space-y-4">
     {!data&&!error&&<div role="status" aria-label="Loading service checks"><Skeleton className="h-4 w-64 max-w-full"/><Skeleton className="mt-3 h-4 w-40"/></div>}
     {error&&<p className="review-message" role="alert">{error}</p>}
-    {data&&<><div className="service-check-list">{(attention.length?attention:[{key:'healthy',title:'Calling services look healthy',detail:'Balance, scheduled jobs, audio cleanup and payment confirmations have no tracked issues.',status:'ok' as const,href:'/console/costs'}]).map(check=><div key={check.key} className="service-check-item" data-status={check.status}>{check.status==='ok'?<CheckCircle2 size={19} aria-hidden="true"/>:<AlertTriangle size={19} aria-hidden="true"/>}<div><strong>{check.title}</strong><p>{check.detail}</p><Link href={check.href} {...(check.href.startsWith('https:')?{target:'_blank',rel:'noopener noreferrer'}:{})}>Review details<ExternalLink size={12} aria-hidden="true"/></Link></div><Badge variant={check.status==='warning'?'warning':'outline'}>{check.status==='ok'?'Healthy':check.status==='unknown'?'Not yet verified':'Needs attention'}</Badge></div>)}</div>
+    {data&&<><div className="service-check-list">{(attention.length?attention:[{key:'healthy',title:'Calling services look healthy',detail:'Balance, scheduled jobs, audio cleanup and payment confirmations have no tracked issues.',status:'ok' as const,href:'/console/costs'}]).map(check=><div key={check.key} className="service-check-item" data-status={check.status}>{check.status==='ok'?<CheckCircle2 size={19} aria-hidden="true"/>:check.status==='unknown'?<Clock3 size={19} aria-hidden="true"/>:<AlertTriangle size={19} aria-hidden="true"/>}<div><strong>{check.title}</strong><p>{check.detail}</p><Button asChild variant="info-soft" size="sm" className="service-check-action"><Link href={check.href} {...(check.href.startsWith('https:')?{target:'_blank',rel:'noopener noreferrer'}:{})}>Review details<ExternalLink size={12} aria-hidden="true"/></Link></Button></div><Badge variant={check.status==='warning'?'warning':check.status==='ok'?'success':'pending'}>{check.status==='ok'?<CheckCircle2 aria-hidden="true"/>:check.status==='unknown'?<Clock3 aria-hidden="true"/>:<AlertTriangle aria-hidden="true"/>}{check.status==='ok'?'Healthy':check.status==='unknown'?'Awaiting check':'Needs attention'}</Badge></div>)}</div>
       <Accordion type="single" collapsible><AccordionItem value="preferences"><AccordionTrigger>Service alert preferences</AccordionTrigger><AccordionContent><div className="service-alert-settings">
         <div className="flex items-start gap-3"><Checkbox id="service-alert-email" checked={emailEnabled} disabled={busy||(!data.emailConfigured&&!emailEnabled)} onCheckedChange={value=>{setEmailEnabled(value===true);setDirty(true);setMessage('');}}/><div><Label htmlFor="service-alert-email">Email me when service needs attention</Label><p className="mt-2 text-sm text-muted-foreground">{data.recipient?`Alerts go to your verified primary email: ${data.recipient}.`:'Verify your primary account email before enabling alerts.'} Alerts contain service status, not call recordings or contact lists.</p></div></div>
         {!data.emailConfigured&&<p className="text-sm text-muted-foreground">Email alerts are available only in production with email delivery configured.</p>}

@@ -55,7 +55,7 @@ export function CallReviewPanel({ call, onDirtyChange, onUpdated }: {
     <FollowUpEditor callSid={call.callSid} onDirtyChange={setFollowUpDirty} missed={missed}/>
     <div className="review-section-title"><h3>Recordings</h3><span>{loading ? "Checking availability…" : `${review.recordings.length} recording${review.recordings.length === 1 ? "" : "s"}`}</span></div>
     {loading && review.recordings.length===0 && <div className="grid gap-3" role="status" aria-label="Checking recording availability"><Skeleton className="h-16 w-full rounded-lg"/><Skeleton className="h-3 w-44 max-w-full"/></div>}
-    {!loading && review.recordings.length === 0 && <div className="review-no-audio"><Badge variant="outline">No recording</Badge><p>Unrecorded calls cannot be recovered. For future calls, confirm consent and use Start recording in the dialer.</p></div>}
+    {!loading && review.recordings.length === 0 && <div className="review-no-audio"><Badge variant="neutral">No recording</Badge><p>Unrecorded calls cannot be recovered. For future calls, confirm consent and use Start recording in the dialer.</p></div>}
     {review.recordings.map((recording) => <RecordingPlayer key={recording.sid} recording={recording}
       bookmarks={bookmarks.filter((item) => item.recordingSid === recording.sid)}
       onBookmark={(seconds) => {
@@ -71,7 +71,7 @@ export function CallReviewPanel({ call, onDirtyChange, onUpdated }: {
           if (mounted.current) setMessage("Recording deleted. Your notes and rating remain saved separately.");
         } catch (issue) { if (mounted.current) setMessage(issue instanceof Error ? issue.message : "Delete failed."); }
       }}/>)}
-    <div className="review-section-title"><h3>Quality review</h3><Badge variant={dirty?'warning':'outline'}>{dirty ? "Unsaved changes" : "Personal notes"}</Badge></div>
+    <div className="review-section-title"><h3>Quality review</h3><Badge variant={dirty?'warning':'info'}>{dirty ? "Unsaved changes" : "Personal notes"}</Badge></div>
     <Label className="review-field">Call quality<Select value={rating===null ? "unrated" : String(rating)} disabled={saving} onValueChange={value=>{setRating(value==="unrated" ? null : Number(value));changed();}}>
       <SelectTrigger aria-label="Call quality"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="unrated">Not rated</SelectItem>{[1,2,3,4,5].map((value) => <SelectItem key={value} value={String(value)}>{value} / 5{value === 1 ? " — Poor" : value === 5 ? " — Excellent" : ""}</SelectItem>)}</SelectContent></Select></Label>
     <Label className="review-field">Review notes<Textarea value={notes} maxLength={10000} rows={5} disabled={saving} placeholder="What went well? What would you change next time?" onChange={(event) => { setNotes(event.target.value); changed(); }}/></Label>

@@ -70,7 +70,7 @@ export function ContactsWorkspace({configured}:{configured:boolean}) {
         <TableHeader><TableRow><TableHead>Contact</TableHead><TableHead>Phone &amp; country</TableHead><TableHead className="contacts-notes-heading">Notes</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
         <TableBody>{items.map((contact)=><TableRow key={contact.id}>
           <TableCell><div className="contact-person"><strong>{contact.name}</strong><span>{contact.company || "—"}</span></div></TableCell>
-          <TableCell><div className="contact-number"><span>{contact.phone}</span>{contact.doNotCall&&<Badge variant="warning">Do Not Call</Badge>}<small>{callingCountries.find((item)=>item.code===contact.country)?.name}</small></div></TableCell>
+          <TableCell><div className="contact-number"><span>{contact.phone}</span>{contact.doNotCall&&<Badge variant="destructive">Do Not Call</Badge>}<small>{callingCountries.find((item)=>item.code===contact.country)?.name}</small></div></TableCell>
           <TableCell className="contact-notes"><p title={contact.notes}>{contact.notes || "—"}</p></TableCell>
           <TableCell><div className="contact-actions">
             {contact.doNotCall?<Button variant="outline" size="sm" disabled><Ban aria-hidden="true"/>Blocked</Button>:<Button asChild variant="outline" size="sm"><Link href={`/console?contact=${contact.id}`} aria-label={`Open ${contact.name} in dialer`}><Phone aria-hidden="true"/><span>Dial</span></Link></Button>}

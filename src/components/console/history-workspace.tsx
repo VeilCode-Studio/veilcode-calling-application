@@ -3,6 +3,7 @@ import {historyViews,missedIncomingCall,type HistoryView} from "@/lib/history-vi
 import {callParticipant} from "@/lib/call-participant";
 import {Label} from "@/components/ui/label";
 import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from "@/components/ui/select";
+import {statusPillVariant} from '@/lib/status-pill';
 import {Badge} from '@/components/ui/badge';
 import {WorkspaceSkeleton} from '@/components/console/workspace-skeleton';
 import { Button } from "@/components/ui/button";
@@ -80,7 +81,7 @@ export function HistoryWorkspace({ configured,initialCall,initialError,initialVi
                 setDirty(false); setSelected(call.callSid);
               }}><span className="history-call-top"><strong>{call.contactName || callParticipant(call) || "Unknown caller"}</strong><span>{call.country || "—"}</span></span>
               <span>{call.contactName?`${callParticipant(call)} - `:""}{new Date(call.startedAt).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}</span>
-              <span className="history-call-bottom"><Badge className={`review-status review-status-${call.status}`}>{call.direction==='inbound'?'Incoming - ':''}{missedIncomingCall(call)?'Missed':call.status.replaceAll("-"," ")}</Badge><span>{Math.floor(call.duration/60)}:{String(call.duration%60).padStart(2,"0")} {call.recordings.some((recording) => !recording.deletedAt) ? "· Audio" : ""}</span></span>
+              <span className="history-call-bottom"><Badge variant={missedIncomingCall(call)?'warning':statusPillVariant(call.status)} className={`review-status review-status-${call.status}`}>{call.direction==='inbound'?'Incoming - ':''}{missedIncomingCall(call)?'Missed':call.status.replaceAll("-"," ")}</Badge><span>{Math.floor(call.duration/60)}:{String(call.duration%60).padStart(2,"0")} {call.recordings.some((recording) => !recording.deletedAt) ? "· Audio" : ""}</span></span>
             </Button>)}
             {nextCursor && <Button variant="ghost" type="button" className="review-small-button history-load-more" disabled={loading} onClick={async () => {
               setLoading(true); setError("");
