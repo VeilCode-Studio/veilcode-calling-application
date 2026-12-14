@@ -1,4 +1,5 @@
 'use client';
+import {statusPillVariant} from '@/lib/status-pill';
 import {Badge} from '@/components/ui/badge';
 import {WorkspaceSkeleton} from '@/components/console/workspace-skeleton';
 import Link from 'next/link';
@@ -17,11 +18,11 @@ import {TwilioAccountPanel} from '@/components/console/twilio-account-panel';
 const money=(micro:number,currency:string)=>new Intl.NumberFormat('en-US',{style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:6}).format(micro/1000000);
 const states={untracked:'Not synced',pending:'Price pending',complete:'Published',stale:'Sync needed'};
 function Amounts({charges,field='totalMicro'}:{charges:CostAmounts[];field?:'totalMicro'|'browserMicro'|'telephoneMicro'|'recordingMicro'}){
-  return charges.length ? <>{charges.map(row=><span className="cost-amount" key={row.currency}>{money(row[field],row.currency)} <small>{row.currency}</small></span>)}</> : <Badge variant="outline">Pending</Badge>;
+  return charges.length ? <>{charges.map(row=><span className="cost-amount" key={row.currency}>{money(row[field],row.currency)} <small>{row.currency}</small></span>)}</> : <Badge variant="pending">Pending</Badge>;
 }
 function ResourceCost({call,kind}:{call:CostCall;kind:'browser'|'telephone'|'recording'}){
   const resources=call.resources.filter(resource=>resource.kind===kind),known=resources.filter(resource=>resource.amountMicro!==null);
-  if(!resources.length)return <Badge variant="outline">{call.checkedAt && (kind!=='telephone'||call.discoveryComplete) ? 'None' : 'Pending'}</Badge>;
+  if(!resources.length)return <Badge variant={call.checkedAt&&(kind!=='telephone'||call.discoveryComplete)?'neutral':'pending'}>{call.checkedAt && (kind!=='telephone'||call.discoveryComplete) ? 'None' : 'Pending'}</Badge>;
   return <><Amounts charges={call.charges.filter(row=>known.some(resource=>resource.currency===row.currency))} field={`${kind}Micro`}/>{known.length<resources.length && <Badge variant="warning" className="cost-pending">Unpriced usage</Badge>}</>;
 }
 export function CallCostsWorkspace(){
@@ -58,7 +59,7 @@ export function CallCostsWorkspace(){
       <Card className="cost-ledger"><CardHeader><CardTitle>Call cost breakdown</CardTitle><CardDescription>Both call legs are checked, including failed attempts. Missing prices remain pending. Deleted recordings retain any charge already captured.</CardDescription></CardHeader><CardContent>
         {!data.calls.length ? <p className="billing-empty">No saved calls in this period. Choose a longer period, or sync recent calls from call history first.</p> : <Table><TableCaption>Latest 100 saved calls in the selected UTC period. {data.hasMore ? 'Older calls exist outside this sample. ' : ''}Amounts are grouped by currency and exclude account storage.</TableCaption><TableHeader><TableRow><TableHead>Call / route</TableHead><TableHead>Browser leg</TableHead><TableHead>Telephone legs</TableHead><TableHead>Recording</TableHead><TableHead>Known cost</TableHead><TableHead>Pricing</TableHead></TableRow></TableHeader><TableBody>{data.calls.map(call=><TableRow key={call.callSid}>
           <TableCell><div className="cost-call"><strong>{call.to||'No telephone destination'}</strong><span>{call.route}</span><time dateTime={call.startedAt}>{date(call.startedAt)}</time><span>{call.status.replaceAll('-',' ')} · {call.duration}s connected</span>{call.canReview && <Button asChild variant="link" size="sm"><Link href={`/console/history?call=${call.callSid}`}>Review call<ArrowUpRight aria-hidden="true"/></Link></Button>}</div></TableCell>
-          <TableCell><ResourceCost call={call} kind="browser"/></TableCell><TableCell><ResourceCost call={call} kind="telephone"/></TableCell><TableCell><ResourceCost call={call} kind="recording"/></TableCell><TableCell><Amounts charges={call.charges}/>{call.state!=='complete' && <Badge variant="warning" className="cost-pending">Incomplete</Badge>}</TableCell><TableCell><Badge className="cost-state" data-state={call.state}>{states[call.state]}</Badge>{call.checkedAt && <small className="cost-checked">Checked {date(call.checkedAt)}</small>}</TableCell>
+          <TableCell><ResourceCost call={call} kind="browser"/></TableCell><TableCell><ResourceCost call={call} kind="telephone"/></TableCell><TableCell><ResourceCost call={call} kind="recording"/></TableCell><TableCell><Amounts charges={call.charges}/>{call.state!=='complete' && <Badge variant="warning" className="cost-pending">Incomplete</Badge>}</TableCell><TableCell><Badge variant={statusPillVariant(call.state)} className="cost-state" data-state={call.state}>{states[call.state]}</Badge>{call.checkedAt && <small className="cost-checked">Checked {date(call.checkedAt)}</small>}</TableCell>
         </TableRow>)}</TableBody></Table>}
       </CardContent></Card>
       <p className="cost-footnote">New finished-call callbacks capture costs automatically. Sync costs checks saved calls again when Twilio publishes delayed prices. Sync recent calls in call history to import older activity. This report does not debit calling credit.</p>

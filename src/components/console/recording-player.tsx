@@ -24,7 +24,7 @@ export function RecordingPlayer({ recording, bookmarks, onBookmark, onDelete }: 
   const playable = recordingAccessible(recording,now);
   const media = `/api/voice/recordings/${recording.sid}/media`;
   return <AlertDialog open={confirmDelete} onOpenChange={(open) => { if (!deleting) setConfirmDelete(open); }}><div className="review-recording">
-    <div className="review-recording-meta"><Badge variant="outline" className={recording.kind==='voicemail'?'border-blue-100 bg-blue-50 text-blue-700':undefined}>{recording.kind==='voicemail'?'Voicemail':'Call recording'}</Badge><strong>{recording.duration}s · {recording.channels === 2 ? "Two audio channels" : "Mono audio"}</strong><span>{recording.deletedAt ? "Deleted" : expired ? "Expired" : recording.status}</span></div>
+    <div className="review-recording-meta"><Badge variant={recording.kind==='voicemail'?'info':'neutral'}>{recording.kind==='voicemail'?'Voicemail':'Call recording'}</Badge><strong>{recording.duration}s · {recording.channels === 2 ? "Two audio channels" : "Mono audio"}</strong><span>{recording.deletedAt ? "Deleted" : expired ? "Expired" : recording.status}</span></div>
     {playable && !deleting ? <>
       <audio ref={audio} controls preload="none" src={media} onError={() => setAudioError(true)} aria-label={recording.kind==='voicemail'?'Voicemail playback':'Call recording playback'} />
       {audioError && <p role="alert">Audio could not be loaded. Refresh the recording or try again shortly.</p>}

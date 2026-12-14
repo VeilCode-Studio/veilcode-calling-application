@@ -1,4 +1,5 @@
 "use client";
+import {statusPillVariant} from '@/lib/status-pill';
 import {Badge} from '@/components/ui/badge';
 import { useState } from "react";
 import { PhoneCall } from "lucide-react";
@@ -16,7 +17,7 @@ export function NumberRequestCard({item,busy,verificationEnabled,onVerify}:{item
   const canVerify=item.kind==="existing" && (["approved","failed"].includes(item.status) || (item.status==="verifying" && !verification));
   const country=businessCountries.find(country=>country.code===item.numberCountry)?.label || item.numberCountry;
   return <Card className="number-request-card">
-    <CardHeader><div className="number-card-heading"><CardTitle>{item.label}</CardTitle><Badge className="number-status" data-status={item.status}>{numberStatusLabels[item.status]}</Badge></div>
+    <CardHeader><div className="number-card-heading"><CardTitle>{item.label}</CardTitle><Badge variant={statusPillVariant(item.status)} className="number-status" data-status={item.status}>{numberStatusLabels[item.status]}</Badge></div>
       <p className="number-main-value">{item.phone || `${country} · New number request`}</p></CardHeader>
     <CardContent>
       {item.status==="pending" && <p className="number-hint">We’re reviewing your business details and number choice.</p>}

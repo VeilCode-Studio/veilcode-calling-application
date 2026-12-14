@@ -25,7 +25,7 @@ export function EmailReminderSettings() {
     })();return ()=>controller.abort();
   },[revision]);
   return <section className="email-reminder-settings" aria-labelledby={`${id}-title`}>
-    <div className="email-settings-heading"><span className="email-settings-icon"><Mail size={20} aria-hidden="true"/></span><div><h3 id={`${id}-title`}>Email reminders</h3><p>Stay informed when VeilCall is closed.</p></div>{data&&<Badge variant={data.enabled?'secondary':'outline'}>{data.enabled?'On':'Off'}</Badge>}</div>
+    <div className="email-settings-heading"><span className="email-settings-icon"><Mail size={20} aria-hidden="true"/></span><div><h3 id={`${id}-title`}>Email reminders</h3><p>Stay informed when VeilCall is closed.</p></div>{data&&<Badge variant={data.enabled?'success':'neutral'}>{data.enabled?'On':'Off'}</Badge>}</div>
     {data ? <form onSubmit={async(event)=>{
       event.preventDefault();if(busy)return;setBusy(true);setError("");setMessage("");
       try {
