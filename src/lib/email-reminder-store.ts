@@ -1,4 +1,5 @@
 import "server-only";
+import {callParticipantSql} from "@/lib/call-participant";
 import { randomUUID } from "node:crypto";
 import { reviewDatabase } from "@/lib/review-db";
 import type { EmailJob, EmailPayload, EmailPreferences } from "@/lib/email-reminder-types";
@@ -53,9 +54,9 @@ export async function claimEmailJob(operators:string[]):Promise<EmailJob | null>
     UPDATE veilcall_callback_emails e SET lease_token=$2,lease_until=now()+interval '90 seconds',attempts=e.attempts+1
     FROM candidate q WHERE e.call_sid=q.call_sid AND e.schedule_version=q.schedule_version RETURNING e.*
   ) SELECT e.call_sid AS "callSid",e.schedule_version AS "scheduleVersion",e.operator_id AS "operatorId",e.callback_at AS "callbackAt",
-    e.lease_token AS "leaseToken",e.payload,c.to_number AS phone,p.name,s.timezone FROM claimed e
+    e.lease_token AS "leaseToken",e.payload,${callParticipantSql} AS phone,p.name,s.timezone FROM claimed e
     JOIN veilcall_calls c ON c.call_sid=e.call_sid JOIN veilcall_email_preferences s ON s.operator_id=e.operator_id
-    LEFT JOIN veilcall_contacts p ON p.operator_id=e.operator_id AND p.phone_number=c.to_number`,[operators,randomUUID()]);
+    LEFT JOIN veilcall_contacts p ON p.operator_id=e.operator_id AND p.phone_number=${callParticipantSql}`,[operators,randomUUID()]);
   const row=result.rows[0];return row ? {...row,callbackAt:new Date(row.callbackAt).toISOString()} : null;
 }
 

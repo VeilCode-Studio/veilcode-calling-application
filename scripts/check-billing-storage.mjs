@@ -17,7 +17,8 @@ const tag=randomBytes(8).toString("hex"),owner=`user_owner${tag}`,a=`user_custom
 const config=loadModule("../src/lib/billing-config.ts",{"server-only":{},"@/lib/stripe-config":{getStripeMode:()=>"test"}});
 const rates=loadModule("../src/lib/billing-rates.ts",{"server-only":{},"@/lib/billing-config":config});
 const access=loadModule("../src/lib/customer-access.ts",{"server-only":{},"@/lib/review-db":{reviewDatabase:()=>database},"@/lib/billing-config":config,"@/lib/access":{isApprovedOperator:id=>id===owner}});
-const store=loadModule("../src/lib/billing-store.ts",{"server-only":{},"@/lib/review-db":{reviewDatabase:()=>database},"@/lib/customer-access":access,"@/lib/billing-config":config,"@/lib/billing-rates":rates});
+const incoming=loadModule('../src/lib/customer-inbound-proof.ts',{'server-only':{},'@/lib/twilio-settlement-proof':loadModule('../src/lib/twilio-settlement-proof.ts',{'server-only':{}})});
+const store=loadModule("../src/lib/billing-store.ts",{"@/lib/customer-inbound-proof":incoming,"server-only":{},"@/lib/review-db":{reviewDatabase:()=>database},"@/lib/customer-access":access,"@/lib/billing-config":config,"@/lib/billing-rates":rates});
 const profile={businessName:"Billing fixture",contactName:"Fixture",businessCountry:"UG",website:"",purpose:"Isolated rollback verification of customer billing."};
 const event=(type,object,id=`evt_${randomUUID()}`)=>({id,type,livemode:false,data:{object}});
 process.env.VEILCALL_BILLING_TEST_ENABLED="true";process.env.STRIPE_TEST_MONTHLY_PRICE_ID="price_fixture";process.env.STRIPE_TEST_WEBHOOK_SECRET="whsec_fixture";

@@ -9,7 +9,7 @@ const rates=loadModule("../src/lib/billing-rates.ts",{"server-only":{},"@/lib/bi
 const json=(data,status=200)=>Response.json(data,{status});
 async function environment(values,run){const previous=Object.fromEntries(Object.keys(values).map(key=>[key,process.env[key]]));try{for(const [key,value]of Object.entries(values)){if(value===undefined)delete process.env[key];else process.env[key]=value;}return await run();}finally{for(const [key,value]of Object.entries(previous)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}}
 const fixtureEnv={VEILCALL_BILLING_TEST_ENABLED:"true",STRIPE_TEST_MONTHLY_PRICE_ID:"price_fixture",STRIPE_TEST_WEBHOOK_SECRET:"whsec_"+randomBytes(24).toString("hex")};
-const pilotImports={"@/lib/pilot-service":{},"@/lib/pilot-store":{},"@/lib/live-calling-store":{}};
+const pilotImports={"@/lib/request-quota":{requestQuota:async()=>null},"@/lib/do-not-call-store":{assertCanCall:async()=>{}},"@/lib/checkout-readiness":{},"@/lib/pilot-service":{},"@/lib/pilot-store":{},"@/lib/live-calling-store":{}};
 
 test("billing is opt-in and defaults closed in live mode",async()=>{
   for(const mode of ["live","test"]){const current=loadModule("../src/lib/billing-config.ts",{"server-only":{},"@/lib/stripe-config":{getStripeMode:()=>mode}});
@@ -132,7 +132,7 @@ test("billing, access review and simulation APIs authenticate before reading or 
 test("raw webhook endpoint rejects oversized streaming bodies before processing",async()=>{
   let called=false;
   const auth=loadModule("../src/lib/billing-auth.ts",{"server-only":{},"@/lib/number-access":{},"@/lib/billing-config":config,"@/lib/voice-responses":{voiceJson:json}});
-  const handler=loadModule("../src/app/api/billing/webhook/route.ts",{"@/lib/billing-auth":auth,"@/lib/billing-config":config,"@/lib/billing-service":{webhookEvent:()=>{called=true;}}});
+  const handler=loadModule("../src/app/api/billing/webhook/route.ts",{"@/lib/service-health-store":{recordWebhookFailure:async()=>{}},"@/lib/billing-auth":auth,"@/lib/billing-config":config,"@/lib/billing-service":{webhookEvent:()=>{called=true;}}});
   const result=await handler.POST(new Request("https://app.test/api/billing/webhook",{method:"POST",headers:{"content-type":"application/json"},body:"x".repeat(262145)}));
   assert.equal(result.status,413);assert.equal(called,false);
 });

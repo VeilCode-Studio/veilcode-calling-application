@@ -1,4 +1,5 @@
 import 'server-only';
+import {incomingSettlementSeconds} from '@/lib/customer-inbound-proof';
 import {voiceService} from '@/lib/voice-service';
 import {realTwilioAccount,SettlementEvidenceError,twilioSettlementSeconds,type TwilioCallRecord} from '@/lib/twilio-settlement-proof';
 import type {CallReservation} from '@/lib/billing-types';
@@ -13,6 +14,12 @@ export async function fetchTwilioSettlement(reservation:CallReservation,accountS
     !/^CA[0-9a-f]{32}$/.test(reservation.callSid??''))throw new SettlementEvidenceError('provider-mismatch',true);
   try {
     const client=voiceService(),parent=await client.calls(reservation.callSid!).fetch();
+    if(reservation.direction==='inbound'){
+      const children=await client.calls.list({parentCallSid:parent.sid,limit:2});
+      if(children.length>1)throw new SettlementEvidenceError('provider-mismatch',true);
+      const proof={source:'twilio-api' as const,accountSid,parent:snapshot(parent),child:children[0]?snapshot(children[0]):null};
+      return {seconds:incomingSettlementSeconds(reservation,accountSid,proof),proof};
+    }
     if(parent.sid!==reservation.callSid || parent.accountSid!==accountSid || parent.parentCallSid ||
       parent.from!==`client:${reservation.operatorId}` || parent.direction!=='inbound')throw new SettlementEvidenceError('provider-mismatch',true);
     // Fetch two to detect multiple legs; never select a convenient match or assume

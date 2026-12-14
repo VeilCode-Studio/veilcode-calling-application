@@ -222,7 +222,7 @@ test("recording callbacks verify the exact URL, account and signature and reject
 test("retention endpoint does not enumerate or delete audio without its secret", async () => {
   const old=process.env.CRON_SECRET;process.env.CRON_SECRET="test-retention-secret";
   let scanned=0;
-  const route=loadModule("../src/app/api/voice/retention/route.ts",{
+  const route=loadModule("../src/app/api/voice/retention/route.ts",{"@/lib/service-health-store":{recordServiceHealth:async()=>{}},
     "@/lib/review-store":{expiredRecordings:async()=>{scanned+=1;return[];}},"@/lib/review-service":{},"@/lib/voice-responses":{voiceJson:json},
   });
   try {assert.equal((await route.GET(new Request("https://app.test/retention"))).status,401);assert.equal(scanned,0);}

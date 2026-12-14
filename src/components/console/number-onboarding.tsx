@@ -1,4 +1,6 @@
 "use client";
+import {CustomerInboundSettings} from '@/components/console/customer-inbound-settings';
+import {VoicemailSettings} from "@/components/console/voicemail-settings";
 import {Badge} from '@/components/ui/badge';
 import {WorkspaceSkeleton} from '@/components/console/workspace-skeleton';
 import Link from "next/link";
@@ -63,5 +65,6 @@ export function NumberOnboarding() {
       </section>
       {summary.admin && <div className="number-admin-link"><ShieldCheck aria-hidden="true"/><div><strong>Number administration</strong><p>Review profiles, approve verification and assign provisioned numbers.</p></div><Button asChild variant="outline"><Link href="/console/numbers/review">Review requests<ArrowRight aria-hidden="true"/></Link></Button></div>}
     </>}
+    {summary?.operatorApproved&&<><CustomerInboundSettings/><VoicemailSettings/></>}
   </main>;
 }

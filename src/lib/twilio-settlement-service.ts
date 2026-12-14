@@ -31,7 +31,7 @@ async function reconcile(job:TwilioSettlementJob):Promise<boolean> {
     // A previous invocation may have committed the ledger before losing its reply.
     if(job.reservation.status!=='settled'){
       const {seconds,proof}=await fetchTwilioSettlement(job.reservation,job.accountSid);
-      await settleBillingReservation(job.reservation.id,proof.parent.sid,seconds,proof.child.sid,{...proof,simulation:false});
+      await settleBillingReservation(job.reservation.id,proof.parent.sid,seconds,proof.child?.sid??null,{...proof,simulation:false});
     }
     await finishTwilioSettlement(job);return true;
   }catch(error){

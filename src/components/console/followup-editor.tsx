@@ -10,8 +10,8 @@ import { callOutcomes, type FollowUp, type CallOutcome } from "@/lib/followup-ty
 import { localDateTime, localToUtc, validateFollowUp } from "@/lib/followup-validation";
 import { notifyFollowUpsChanged } from "@/lib/reminder-events";
 
-export function FollowUpEditor({callSid,initial,onDirtyChange,onBusyChange,onSaved}:{
-  callSid:string;initial?:FollowUp;onDirtyChange?:(dirty:boolean)=>void;onBusyChange?:(busy:boolean)=>void;onSaved?:()=>void;
+export function FollowUpEditor({callSid,initial,onDirtyChange,onBusyChange,onSaved,missed=false}:{
+  callSid:string;initial?:FollowUp;missed?:boolean;onDirtyChange?:(dirty:boolean)=>void;onBusyChange?:(busy:boolean)=>void;onSaved?:()=>void;
 }) {
   const id=useId();
   const [record,setRecord]=useState<FollowUp | null>(initial ?? null);
@@ -54,6 +54,7 @@ export function FollowUpEditor({callSid,initial,onDirtyChange,onBusyChange,onSav
     } catch(issue) {setError(issue instanceof Error ? issue.message : "Outcome was not saved.");}
     finally {setBusy(false);}
   }}>
+    {missed&&<div className="missed-call-prompt"><div><strong>This caller did not reach you</strong><p>Return the call now or choose a time to follow up.</p></div><Button type="button" variant="info" disabled={loading||busy} onClick={()=>{setOutcome('callback_needed');setCompleted(false);changed();requestAnimationFrame(()=>document.getElementById(`${id}-date`)?.focus());}}>Schedule callback</Button></div>}
     <div className="review-section-title"><h3>Outcome &amp; follow-up</h3><Link href="/console/followups">View follow-ups</Link></div>
     {loading && <p role="status">Loading call outcome…</p>}
     <fieldset disabled={loading || busy || !record} className="followup-fields">

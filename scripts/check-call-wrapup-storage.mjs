@@ -14,6 +14,7 @@ const database={query:(...args)=>client.query(...args),connect:async()=>({
   query:(sql,...args)=>client.query(sql==="BEGIN" ? "SAVEPOINT wrapup" : sql==="COMMIT" ? "RELEASE SAVEPOINT wrapup" : sql==="ROLLBACK" ? "ROLLBACK TO SAVEPOINT wrapup" : sql,...args),release:()=>{},
 })};
 const deps={"server-only":{},"@/lib/review-db":{reviewDatabase:()=>database}};
+deps['@/lib/call-participant']=loadModule('../src/lib/call-participant.ts',{'@/lib/calling-countries':loadModule('../src/lib/calling-countries.ts')});
 const followUps=loadModule("../src/lib/followup-store.ts",deps);
 const store=loadModule("../src/lib/call-wrapup-store.ts",{...deps,"@/lib/followup-store":followUps});
 const sid=()=>`CA${randomBytes(16).toString("hex")}`;

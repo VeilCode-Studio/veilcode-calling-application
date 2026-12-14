@@ -2,7 +2,7 @@
 
 ## Dashboard workspace
 
-Updated 25 October 2026. `src/app/console/console-theme.css` defines the
+Updated 13 December 2026. `src/app/console/console-theme.css` defines the
 workspace presentation and supersedes earlier console spacing and surface rules.
 Keep the landing-page typography separate from the application.
 
@@ -10,14 +10,25 @@ Keep the landing-page typography separate from the application.
 | --- | --- |
 | Navigation | Workspace: five calling destinations. Account: numbers and billing. Owner-only Administration dropdown: customer access, number requests, costs and billing controls. |
 | Compact navigation | Keep the existing five-item mobile/tablet dock and its breakpoint. Account and owner destinations are available through the header workspace menu. |
-| Surfaces | Opaque warm `--card` on `--background`; sidebar uses `--sidebar`. Shared workspace tint, highlight, warning and table tokens live together in the console theme. |
-| Cards | 14px corners, subtle shared shadow and theme border; 24px insets and 20px internal gaps. At phone widths: 12px corners and 20px insets. |
+| Surfaces | White cards on a pale sage-gray canvas, with deep forest navigation. Blue, teal, violet, amber and rose metric accents communicate category; status always includes text. Tokens live in the console theme. |
+| Cards | 18px corners, subtle shared shadow and theme border; 24px insets and 20px internal gaps. Calling credit uses a forest surface; overdue priorities use amber. |
 | Spacing | 24px between sections; 20px on phones. 32px desktop page gutters; 18px phone gutters. Forms retain 14–20px field gaps. Avoid adding margins to a section already in the page grid. |
-| Typography | DM Sans dashboard headings, 28–34px with restrained tracking. Instrument Serif is reserved for monetary totals and the dialer aside. Tabular numerals for metrics, credit and usage. |
+| Typography | DM Sans dashboard headings, 28–34px with restrained tracking. Bold DM Sans monetary totals; Instrument Serif is reserved for the dialer aside. Tabular numerals for metrics, credit and usage. |
+| Action colors | Forest primary for calling, blue `info` for prominent navigation, pale blue `info-soft` for supporting actions; destructive actions stay red. Outline navigation links use blue text and a pale blue surface. Keep disabled and keyboard focus states. |
 | Status | Shared shadcn Badge for short passive labels; warm warning and destructive variants include readable text. Alerts retain longer errors, blocked states and required explanations. Badges have no button affordance. |
 | Consent | shadcn Checkbox at 17px inside a full clickable label row. A short bold label precedes supporting text. Agreement and immediate-start choices remain independent and unchecked by default. Button height rules must target `data-slot="button"`, never every `button`. |
 | Loading | `WorkspaceSkeleton` composes existing shadcn Card and Skeleton components for dashboard, billing, tables and detail views. Route fallback and recording placeholders use the same shapes. Shimmer stops under reduced motion. |
 | Menus | shadcn DropdownMenu with opaque popover surface, grouped labels, active-route treatment and Radix keyboard/focus handling. Keep every owner route reachable when the sidebar is collapsed. |
+
+Owner review queues use shared Card-based summary metrics labelled for the loaded list or current filter. Customer and number review cards separate business identity, facts, intended use and decision actions. Provider balance and account usage appear only in the owner Call costs page; they remain distinct from customer credit, with timestamped snapshots, partial failure states and an authoritative Twilio total rather than a sum of overlapping categories.
+
+Payment action failures use a persistent shadcn Dialog, separate from the automatically refreshed billing summary. A read-only server checklist shows the exact customer approval, assigned number, policy, service-start and billing prerequisites. Owner pilot access stays separate from customer checkout; the UI never grants approvals, accepts terms, switches Stripe environments or retries a payment automatically.
+
+The callback reminder sheet renders in a portal and defines its own opaque theme. It uses summary Cards, due-state Badges, a compact empty-state action, grouped callback actions and a sticky follow-ups footer. Email consent remains an explicit Checkbox plus Save action; delivery details and callback explanations use shadcn Accordion.
+
+The dashboard priority banner uses real overdue/due counts. The shadcn Progress bar shows connected / finished calls for the selected period; never invent trends or charts. Incoming-call availability uses a blue/green status strip with an explicit enable action.
+
+Checked the official shadcn Progress registry and reused the installed Radix package. Inspiration: [shadcn dashboard](https://ui.shadcn.com/examples/dashboard), [Tabler](https://tabler.io/admin-template), [TailAdmin](https://demo.tailadmin.com/) and user-supplied Talkify screenshots.
 
 Checked the official shadcn sidebar, dropdown-menu, badge, checkbox and skeleton
 registry entries before composing the refresh. Reuse the existing unified
@@ -27,7 +38,7 @@ changes must preserve billing consent, calling authorization and owner access.
 ## Paid pilot setup and agreements
 
 Files: `pilot-setup.tsx`, `policy-agreement.tsx`, `paid-call-status.tsx` and the
-paid quote in `dialer.tsx`. Updated 25 October 2026.
+paid quote in `dialer.tsx`. Updated 13 December 2026.
 
 | Property | Pattern |
 | --- | --- |
@@ -37,6 +48,7 @@ paid quote in `dialer.tsx`. Updated 25 October 2026.
 | Spacing | 20px form section gaps; 14px field gaps; 7px label spacing; shared shadcn insets |
 | States | Shared primary/outline Button, existing focus rings and disabled state |
 | Consent | Unchecked shadcn Checkbox with Label; policy and immediate-start choices separate |
+| Action colors | Forest primary for calling, blue `info` for prominent navigation, pale blue `info-soft` for supporting actions; destructive actions stay red. Outline navigation links use blue text and a pale blue surface. Keep disabled and keyboard focus states. |
 | Status | Shadcn Alert with text, never color alone; passive hold/settlement updates |
 
 Keep owner controls inside the existing Billing page. Saved drafts, published
@@ -90,3 +102,56 @@ inputs and explicit consent before a quote simulation. Actions have 44px minimum
 height; exclude Checkbox buttons from this rule and let their label provide the
 larger hit target. Owner decisions use Dialog, Select and a revision-bound note.
 Keep the five-item mobile dock; add account destinations to header/footer links.
+### Missed-call recovery
+
+Call history uses the existing shadcn Select, Label, Badge and Button components
+for all/incoming/outgoing/missed views. Filters run on the server before pagination.
+Names match the other participant within the operator account. Missed-call reviews
+offer a callback dialer link and an explicit Schedule callback action in the existing
+follow-up form. Neither action starts a call or saves/completes a follow-up silently.
+Unsaved edits prevent switching views or opening the dialer. Unusable/private and
+unsupported caller numbers have no callback dialer action; notes remain available.
+### Optional voicemail
+
+My phone numbers composes existing shadcn Card, Checkbox, Label, Badge and Button
+components for an explicit Save voicemail preference action. Default is off;
+provider charges and the caller's press-1 choice are explained before enabling.
+Voicemail reuses the private recording player and existing Call history, with a
+distinct badge and playback label. No separate voicemail navigation or transcript
+screen is added.
+### Owner service attention
+
+The dashboard composes shadcn Card, Badge, Accordion, Checkbox, Input, Label,
+Skeleton and Button for owner service checks and opt-in preferences. It reuses
+existing destinations for actions and adds no sidebar route. Unknown checks are
+distinct from healthy checks; failed actions remain visible during background
+refreshes. Failed alert delivery has an explicit retry action. Customer rendering
+and API access both exclude owner operational data.
+
+## Browser audio settings
+
+Reuse the installed shadcn Sheet, Card, Select, Progress, Badge, Label and Button
+for device choices and local audio checks. Call quality notices are SDK-event
+status content. Style all surfaces with console theme tokens. See
+[Browser audio settings](docs/audio-settings.md) for behavior and validation.
+
+## Do Not Call
+
+Reuse shadcn Sheet, Card, Input, Textarea, Label, Badge, AlertDialog and Button.
+Contact row actions use the existing DropdownMenu to avoid extra icon clutter.
+No new sidebar route. Confirmation and a reason are required to restore calling.
+
+## Assisted data requests
+
+Reuse shadcn Card, Accordion, Select, Label, Input, Textarea, Checkbox, Badge,
+AlertDialog, Dialog, Skeleton and Button. The customer review queue expands inside
+Customer access. Your data is an account-menu link with a session-only page so
+calling approval does not block privacy requests. No new sidebar section.
+
+## Customer incoming calling
+
+Reuse shadcn Card, Accordion, Badge, Label, Input, Checkbox, Dialog, Skeleton and
+Button for owner cost checks/publication and customer accepted rates/service pause.
+Owner controls expand inside Number requests; customer controls live in My phone
+numbers. Show the exact incoming rate, maximum hold and missed-call handling costs
+before consent. Pausing admission preserves an active call and its settlement.

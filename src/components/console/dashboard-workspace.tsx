@@ -1,4 +1,5 @@
 "use client";
+import {ServiceAttention} from "@/components/console/service-attention";
 import {Badge} from '@/components/ui/badge';
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -11,8 +12,9 @@ import {WorkspaceSkeleton} from "@/components/console/workspace-skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { dashboardRanges, type DashboardRange, type OutreachDashboard } from "@/lib/dashboard-types";
 import { followUpsChanged } from "@/lib/reminder-events";
+import {Progress} from '@/components/ui/progress';
 
-export function DashboardWorkspace({configured}:{configured:boolean}) {
+export function DashboardWorkspace({configured,admin=false}:{configured:boolean;admin?:boolean}) {
   const [range,setRange]=useState<DashboardRange>("today");
   const [data,setData]=useState<OutreachDashboard | null>(null);
   const [loading,setLoading]=useState(configured);
@@ -52,6 +54,7 @@ export function DashboardWorkspace({configured}:{configured:boolean}) {
   ] : [];
   return <div className="dashboard-page contacts-page shell">
     <div className="history-title dashboard-title"><div><p className="dialer-eyebrow"><span className="dialer-blink"/> VEILCALL / OUTREACH OVERVIEW</p><h1>Workspace overview</h1><p>Your activity, your callbacks, and a clear place to start.</p></div><Button asChild><Link href="/console"><Phone aria-hidden="true"/> Make a call <ArrowUpRight aria-hidden="true"/></Link></Button></div>
+    {admin&&<ServiceAttention/>}
     <div className="dashboard-toolbar"><div><Label htmlFor="dashboard-range">Activity period</Label><Select disabled={!configured || loading} value={range} onValueChange={value=>{setRange(value as DashboardRange);setData(null);setLoading(true);setError("");}}>
       <SelectTrigger id="dashboard-range"><SelectValue/></SelectTrigger><SelectContent>{dashboardRanges.map((item)=><SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
     </Select></div><div className="dashboard-updated"><span>{data ? `Updated ${new Date(data.generatedAt).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit",timeZone:data.timezone})}` : ""}</span><Button variant="ghost" size="sm" onClick={reload} disabled={!configured || loading}><RefreshCw size={15} aria-hidden="true"/>{loading ? "Refreshing…" : "Refresh"}</Button></div></div>
@@ -60,7 +63,8 @@ export function DashboardWorkspace({configured}:{configured:boolean}) {
     {error && <div className="review-message" role="alert">{error}<Button variant="outline" size="sm" disabled={loading} onClick={reload}>Retry</Button></div>}
     {configured && loading && !data && <WorkspaceSkeleton variant="dashboard" label="Loading dashboard"/>}
     {data && <>
-      <div className="dashboard-metrics">{metrics.map(({label,value,detail,icon:Icon})=><Card className="dashboard-metric" key={label}><CardHeader><CardTitle>{label}</CardTitle><span className="dashboard-metric-icon"><Icon size={16} aria-hidden="true"/></span></CardHeader><CardContent><strong>{value}</strong><p>{detail}</p></CardContent></Card>)}</div>
+      <div className="dashboard-focus" data-attention={data.overdue>0}><div className="dashboard-focus-symbol"><CalendarClock size={28} aria-hidden="true"/></div><div><p className="dashboard-overline">TODAY?S PRIORITIES</p><h2>{data.overdue>0?`${count(data.overdue)} overdue callback${data.overdue===1?' needs':'s need'} attention`:data.dueToday>0?`${count(data.dueToday)} callback${data.dueToday===1?'':'s'} on your agenda`:'A clear agenda. Room for your next call.'}</h2><p>{data.overdue>0?'Follow up with the people waiting to hear from you.':data.dueToday>0?'Your scheduled conversations are ready in Follow-ups.':'Keep conversations moving with your contacts and call history.'}</p></div><Button asChild variant="outline"><Link href={data.overdue>0||data.dueToday>0?'/console/followups':'/console'}>{data.overdue>0||data.dueToday>0?'Review follow-ups':'Open dialer'}<ArrowUpRight size={16} aria-hidden="true"/></Link></Button></div>
+      <div className="dashboard-metrics">{metrics.map(({label,value,detail,icon:Icon},index)=><Card className="dashboard-metric" data-tone={['blue','teal','violet','amber','rose'][index]} key={label}><CardHeader><CardTitle>{label}</CardTitle><span className="dashboard-metric-icon"><Icon size={20} aria-hidden="true"/></span></CardHeader><CardContent><strong>{value}</strong><p>{detail}</p></CardContent></Card>)}</div>
       <p className="dashboard-period-note">Activity uses {data.timezone} calendar days. Callback counts always show today and include any overdue callbacks from today.</p>
       <div className="dashboard-panels">
         <Card className="dashboard-panel"><CardHeader><div><p className="dashboard-overline">YOUR NEXT CONVERSATIONS</p><CardTitle>Callbacks needing attention</CardTitle></div><Button asChild variant="ghost" size="sm"><Link href="/console/followups">View all <ArrowUpRight size={15}/></Link></Button></CardHeader><CardContent>
@@ -68,6 +72,7 @@ export function DashboardWorkspace({configured}:{configured:boolean}) {
           : <ul className="dashboard-callbacks">{data.callbacks.map((item)=><li key={item.callSid}><div><strong>{item.name || item.phone}</strong><p>{formatDate(item.callbackAt)} <Badge variant={Date.parse(item.callbackAt)<Date.parse(data.generatedAt)?'warning':'secondary'}>{Date.parse(item.callbackAt)<Date.parse(data.generatedAt) ? "Overdue" : "Today"}</Badge></p>{item.note && <p className="dashboard-callback-note" title={item.note}>{item.note}</p>}</div><Button asChild variant="outline" size="sm"><Link href={`/console?callback=${item.callSid}`} aria-label={`Open callback to ${item.name || item.phone} in dialer`}><Phone size={14} aria-hidden="true"/> Dial</Link></Button></li>)}</ul>}
         </CardContent></Card>
         <Card className="dashboard-panel dashboard-shortcuts"><CardHeader><p className="dashboard-overline">PICK UP WHERE YOU LEFT OFF</p><CardTitle>Your workspace</CardTitle></CardHeader><CardContent>
+          <div className="dashboard-performance"><div><span>Connected calls</span><strong>{count(data.connected)} <small>/ {count(data.finished)} finished</small></strong></div><Progress aria-label="Percentage of finished calls that connected" value={data.finished?data.connected/data.finished*100:0}/><p>{data.finished?'Connection rate for the selected activity period.':'No finished calls in this period yet.'}</p></div>
           <Button asChild variant="outline"><Link href="/console/history"><Headphones aria-hidden="true"/><span>Review calls &amp; recordings</span><ArrowUpRight aria-hidden="true"/></Link></Button>
           <Button asChild variant="outline"><Link href="/console/contacts"><Users aria-hidden="true"/><span>Open contacts</span><ArrowUpRight aria-hidden="true"/></Link></Button>
           <Button asChild variant="outline"><Link href="/console/followups"><CalendarClock aria-hidden="true"/><span>Manage follow-ups</span><ArrowUpRight aria-hidden="true"/></Link></Button>

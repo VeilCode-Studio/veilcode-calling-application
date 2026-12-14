@@ -1,4 +1,7 @@
 "use client";
+import {audioConstraints,audioErrorMessage,checkAudioDevices,readAudioPreferences,applyCallSpeaker,AudioSetupError} from "@/lib/audio-preferences";
+import {notifyOutboundActivity,openAudioSettings} from "@/lib/browser-voice-state";
+import {CallQualityNotice} from "@/components/console/call-quality-notice";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +62,7 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
   const [paidQuote,setPaidQuote]=useState<LiveQuote|null>(null),[quoteAccepted,setQuoteAccepted]=useState(false);
   const sessionSid=useRef<string | null>(null);
   const callRef = useRef<Call | null>(null);
+  const [qualityCall,setQualityCall]=useState<Call|null>(null),[qualityEpoch,setQualityEpoch]=useState(0);
   const deviceRef = useRef<TwilioDevice | null>(null);
   const startedAtRef = useRef<number | null>(null);
   const busyRef = useRef(false);
@@ -88,6 +92,7 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
       mountedRef.current = false;
       operationRef.current += 1;
       callRef.current?.disconnect();
+      notifyOutboundActivity(false);
       deviceRef.current?.destroy();
     };
   }, []);
@@ -164,10 +169,10 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
     const sid = callRef.current?.parameters.CallSid ?? sessionSid.current;
     const operation = ++operationRef.current;
     startedAtRef.current = null;
-    callRef.current = null;
+    callRef.current = null;setQualityCall(null);
     deviceRef.current?.destroy();
     deviceRef.current = null;
-    busyRef.current = false;
+    busyRef.current = false; notifyOutboundActivity(false);
     setMuted(false);
     setMessage(readOutcome && sid ? "Voice session ended. Checking the telephone call outcome..." : messageText);
     setState("ended");
@@ -179,6 +184,7 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
   }
 
   async function dial(discardDraft=false,acceptedQuote?:LiveQuote) {
+    if(document.documentElement.dataset.incomingCall){setMessage('Finish the incoming call before dialing.');return;}
     if (!configured || busyRef.current || wrapUpBusy) return;
     if (wrapUpDirty && !discardDraft) {setConfirmNextCall(true);return;}
     if (!fromNumber) {
@@ -194,7 +200,7 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
       setMessage(`Enter a valid number for ${selectedCountry.name}, for example ${selectedCountry.example}.`);
       return;
     }
-    busyRef.current = true;
+    busyRef.current = true; notifyOutboundActivity(true);
     setFinishedCall(null);
     setWrapUpDirty(false);
     setWrapUpBusy(false);
@@ -209,15 +215,15 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
         const response=await fetch('/api/voice/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:destination,from:fromNumber})});
         const quote=await response.json();if(operation!==operationRef.current)return;
         if(!response.ok)throw new Error(quote.error||'This route is not available.');
-        setPaidQuote(quote);setQuoteAccepted(false);setState('idle');busyRef.current=false;setMessage('Review the rate and maximum charge before placing this call.');return;
+        setPaidQuote(quote);setQuoteAccepted(false);setState('idle');busyRef.current=false;notifyOutboundActivity(false);setMessage('Review the rate and maximum charge before placing this call.');return;
       }
       if(acceptedQuote&&(acceptedQuote.to!==destination||acceptedQuote.from!==fromNumber||Date.parse(acceptedQuote.expiresAt)<=Date.now()))throw new Error('This rate quote expired or the number changed. Preview a new rate.');
       // Get browser microphone permission before minting the 45-second dial permit.
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error("Microphone access requires HTTPS or localhost and a compatible browser.");
       }
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((track) => track.stop());
+      const audioPreference=readAudioPreferences();
+      try{await checkAudioDevices(audioPreference);}catch(issue){throw new AudioSetupError(audioErrorMessage(issue));}
       if (operation !== operationRef.current) return;
       const authorizationResponse = await fetch("/api/voice/authorize", {
         method: "POST", credentials: "same-origin", cache: "no-store",
@@ -246,26 +252,28 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
         const sid = callRef.current?.parameters.CallSid ?? sessionSid.current;
         callRef.current?.disconnect();
         device.destroy();
-        callRef.current = null;
+        callRef.current = null;setQualityCall(null);
         deviceRef.current = null;
         setMessage(`${error.message || "Twilio device error."} (Error ${error.code})`);
         setState("error");
-        busyRef.current = false;
+        busyRef.current = false; notifyOutboundActivity(false);
         if (sid) {
           setCallSid(sid);
           if (reviewEnabled) setFinishedCall(sid);
           void refreshOutcome(sid, operationRef.current);
         }
       });
+      await applyCallSpeaker(device,audioPreference);
+      if(operation!==operationRef.current){device.destroy();return;}
       setState("dialing");
       setMessage("Calling through Twilio. Waiting for the recipient...");
-      const call = await device.connect({ params: { Ticket: authorization.ticket } });
+      const call = await device.connect({ params: { Ticket: authorization.ticket },rtcConstraints:audioConstraints(audioPreference) });
       if (operation !== operationRef.current) {
         call.disconnect();
         device.destroy();
         return;
       }
-      callRef.current = call;
+      callRef.current = call;setQualityEpoch(value=>value+1);setQualityCall(call);
       call.on("accept", () => {
         if (!mountedRef.current || operation !== operationRef.current) return;
         startedAtRef.current = Date.now();
@@ -289,12 +297,12 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
         operationRef.current += 1;
         call.disconnect();
         device.destroy();
-        callRef.current = null;
+        callRef.current = null;setQualityCall(null);
         deviceRef.current = null;
         const sid = call.parameters.CallSid;
         setMessage(`${error.message || "Call failed."} (Error ${error.code})`);
         setState("error");
-        busyRef.current = false;
+        busyRef.current = false; notifyOutboundActivity(false);
         if (sid) {
           setCallSid(sid);
           if (reviewEnabled) setFinishedCall(sid);
@@ -307,9 +315,9 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
       const sid=callRef.current?.parameters.CallSid ?? sessionSid.current;
       callRef.current?.disconnect();
       deviceRef.current?.destroy();
-      callRef.current = null;
+      callRef.current = null;setQualityCall(null);
       deviceRef.current = null;
-      busyRef.current = false;
+      busyRef.current = false; notifyOutboundActivity(false);
       setState("error");
       setMessage(error instanceof Error ? error.message : "Unable to place the call.");
       if (sid) {setCallSid(sid);if (reviewEnabled) setFinishedCall(sid);}
@@ -365,6 +373,8 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
         {state === "connected" && <Button variant="ghost" type="button" className="terminal-mute" onClick={toggleMute} aria-label={muted ? "Unmute microphone" : "Mute microphone"}>{muted ? <MicOff size={19}/> : <Mic size={19}/>} {muted ? "Unmute" : "Mute"}</Button>}
       </div>
       <div className="terminal-feedback" role="status" aria-live="polite"><span><Volume2 size={16}/>{configured ? message : "Calling stays disabled until setup is complete."}</span><strong>{minutes}:{seconds}</strong></div>
+      {qualityCall&&<CallQualityNotice key={qualityEpoch} call={qualityCall}/>}
+      {!isBusy&&<Button variant="info-soft" size="sm" type="button" className="audio-settings-shortcut" onClick={openAudioSettings}><Mic size={15} aria-hidden="true"/>Audio settings &amp; checks</Button>}
       {callSid && <div className="terminal-call-reference">CALL REFERENCE <code>{callSid}</code></div>}
       {state === "connected" && callSid && <RecordingControls key={callSid} callSid={callSid} enabled={recordingEnabled}/>}
       {!isBusy && <div className="recording-overview"><strong>{recordingEnabled ? "Call recording available" : "Call recording unavailable"}</strong>

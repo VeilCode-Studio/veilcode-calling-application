@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { reviewDatabase } from "@/lib/review-db";
 import type { Contact, ContactInput, ContactPage } from "@/lib/contact-types";
 
-const fields=`id,name,company,phone_number AS phone,country,notes,created_at AS "createdAt",updated_at AS "updatedAt"`;
+const fields=`id,name,company,phone_number AS phone,country,notes,created_at AS "createdAt",updated_at AS "updatedAt",EXISTS(SELECT 1 FROM veilcall_do_not_call d WHERE d.operator_id=veilcall_contacts.operator_id AND d.phone_number=veilcall_contacts.phone_number) AS "doNotCall"`;
 type Row=Omit<Contact,"createdAt"|"updatedAt"> & {createdAt:Date;updatedAt:Date};
 const serialize=(row:Row):Contact=>({...row,createdAt:new Date(row.createdAt).toISOString(),updatedAt:new Date(row.updatedAt).toISOString()});
 

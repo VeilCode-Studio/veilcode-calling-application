@@ -1,3 +1,4 @@
+import {assertCanCall} from '@/lib/do-not-call-store';
 import 'server-only';
 import {randomUUID} from 'node:crypto';
 import type {PoolClient} from 'pg';
@@ -54,6 +55,7 @@ export async function createLiveQuote(operatorId:string,to:string,from:string):P
   return billingTransaction(async client=>{
     await lockBillingAccount(client,account.id);await expireUnusedReservations(client,account.id);
     const current=await lockBillingAccount(client,account.id);requireFunded(current);
+    await assertCanCall(operatorId,to,client);
     const release=await assertLiveAdmission(client,operatorId,from),price=release.config.rates[from]?.[route];
     if(!price)throw new BillingError('There is no approved price for this calling number and destination route.',409);
     const rate:BillingRate={...price,route,mode:'live'},availableMicro=await spendable(client,current),amounts=reservationAmounts(availableMicro,rate);
@@ -73,6 +75,7 @@ export async function reserveLiveQuote(operatorId:string,id:string,to:string,fro
     const quote=(await client.query<LiveQuote&{valid:boolean}>(`SELECT ${fields},q.expires_at>now() AS valid FROM veilcall_prepaid_quotes q
       WHERE q.id=$1 AND q.account_id=$2 FOR UPDATE`,[id,account.id])).rows[0];
     if(!quote||quote.to!==to||quote.from!==from||!quote.valid||!quote.offerId)throw new BillingError('This quote expired or does not match your call. Preview a new rate.',409);
+    await assertCanCall(operatorId,to,client);
     const release=await assertLiveAdmission(client,operatorId,from,quote.offerId),price=release.config.rates[from]?.[liveRoute(to,from)];
     if(!price||quote.rateMicro!==price.rateMicro||quote.feeMicro!==price.feeMicro)throw new BillingError('The rate changed. Preview it again.',409);
     const existing=(await client.query('SELECT id,status,expires_at>now() AS valid FROM veilcall_call_reservations WHERE quote_id=$1',[id])).rows[0];

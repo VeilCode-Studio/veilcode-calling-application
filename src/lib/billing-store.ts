@@ -1,4 +1,6 @@
 import "server-only";
+import {incomingSettlementSeconds} from "@/lib/customer-inbound-proof";
+import type {TwilioSettlementProof} from "@/lib/twilio-settlement-proof";
 import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { reviewDatabase } from "@/lib/review-db";
@@ -12,7 +14,7 @@ export const accountFields=`id,operator_id AS "operatorId",mode,stripe_customer_
   held_micro::float8 AS "heldMicro",blocked`;
 const orderFields=`id,account_id AS "accountId",kind,amount_cents AS "amountCents",price_id AS "priceId",status,
   checkout_id AS "checkoutId",checkout_url AS "checkoutUrl",payment_intent_id AS "paymentIntentId",offer_id AS "offerId"`;
-export const reservationFields=`r.id,r.account_id AS "accountId",a.operator_id AS "operatorId",a.mode,r.to_number AS "to",r.from_number AS "from",r.route,
+export const reservationFields=`r.id,r.account_id AS "accountId",a.operator_id AS "operatorId",a.mode,r.direction,r.to_number AS "to",r.from_number AS "from",r.route,
   r.rate_micro AS "rateMicro",r.fee_micro AS "feeMicro",r.held_micro AS "heldMicro",r.max_seconds AS "maxSeconds",r.status,
   r.call_sid AS "callSid",r.expires_at::text AS "expiresAt"`;
 
@@ -146,13 +148,22 @@ export async function settleBillingReservation(id:string,callSid:string,seconds:
     const result=await client.query("SELECT status FROM veilcall_call_reservations WHERE id=$1 FOR UPDATE",[id]);
     if(result.rows[0]?.status==="settled")return;
     if(result.rows[0]?.status!=="active")throw new BillingError("Call settlement is not ready.",409);
+    if(reservation.direction==='inbound'){
+      const proof=providerCost as unknown as TwilioSettlementProof;
+      if(seconds!==incomingSettlementSeconds(reservation,process.env.TWILIO_ACCOUNT_SID?.trim()??'',proof)||(proof.child?.sid??null)!==childSid)throw new BillingError('Canonical incoming duration is unavailable.',409);
+    }
     const rawCharge=usageCharge(seconds,reservation.rateMicro,reservation.feeMicro);
     // Never charge more than the quote. Investigate provider duration discrepancies.
     const charge=Math.min(rawCharge,reservation.heldMicro);
     if(reservation.mode==='live' && providerCost && typeof providerCost==='object' && 'source' in providerCost && providerCost.source==='twilio-api'){
-      const evidence=providerCost as {child?:{sid?:string;status?:string}};
+      const evidence=providerCost as {parent?:{status?:string};child?:{sid?:string;status?:string;duration?:string}};
+      if(reservation.direction==='inbound'){
+        const outcome=evidence.child?.status??evidence.parent?.status;
+        await client.query(`UPDATE veilcall_calls SET status=$3,duration_seconds=$4,updated_at=now() WHERE call_sid=$1 AND operator_id=$2`,[callSid,reservation.operatorId,outcome,Number(evidence.child?.duration??0)]);
+      }else{
       if(evidence.child?.sid!==childSid||!['completed','busy','failed','no-answer','canceled'].includes(evidence.child?.status??''))throw new BillingError('Canonical call outcome is unavailable.',409);
       await client.query(`UPDATE veilcall_calls SET status=$3,duration_seconds=$4,updated_at=now() WHERE call_sid=$1 AND operator_id=$2`,[callSid,reservation.operatorId,evidence.child.status,seconds]);
+      }
     }
     await appendBillingEntry(client,reservation.accountId,`call:${id}`,"usage",-charge,`${reservation.route} · ${seconds}s${reservation.mode==="test" ? " · simulation" : ""}`);
     await client.query(`UPDATE veilcall_billing_accounts SET held_micro=held_micro-$2,blocked=blocked OR $3,updated_at=now() WHERE id=$1`,

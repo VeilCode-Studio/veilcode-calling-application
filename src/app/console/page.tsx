@@ -9,7 +9,7 @@ import { getContact } from "@/lib/contact-store";
 import { contactIdPattern } from "@/lib/contact-validation";
 import { getReview } from "@/lib/review-store";
 import { callSidPattern } from "@/lib/review-validation";
-import { callingCountries, normalizeDialingNumber } from "@/lib/calling-countries";
+import { callbackTarget } from "@/lib/call-participant";
 import { operatorCallerIds } from "@/lib/operator-caller-ids";
 import {isApprovedOperator as legacyOperator} from '@/lib/access';
 
@@ -42,9 +42,9 @@ export default async function ConsolePage({ searchParams }: { searchParams:Promi
     try {
       if (typeof callback!=="string" || !callSidPattern.test(callback)) throw new Error();
       const call=await getReview(callback,userId);
-      const country=callingCountries.find((item)=>item.code===call?.country)?.code;
-      if (!call || !country || !normalizeDialingNumber(call.to,country)) throw new Error();
-      initialContact={id:call.callSid,name:call.to,phone:call.to,country};
+      const target=call&&callbackTarget(call);
+      if (!call || !target) throw new Error();
+      initialContact={id:call.callSid,name:target.phone,...target};
     } catch {contactError="This callback could not be loaded. Choose another follow-up or enter the number manually.";}
   }
   if(initialContact&&!legacyOperator(userId)&&!['GB','AU'].includes(initialContact.country)){

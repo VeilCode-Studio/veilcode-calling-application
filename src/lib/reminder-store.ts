@@ -1,4 +1,5 @@
 import "server-only";
+import {callParticipantSql} from "@/lib/call-participant";
 import { reviewDatabase } from "@/lib/review-db";
 import type { ReminderAction, ReminderSummary } from "@/lib/reminder-types";
 
@@ -8,10 +9,10 @@ export async function getReminders(operatorId:string,timezone:string):Promise<Re
   const result=await reviewDatabase().query<{summary:ReminderSummary}>(`WITH bounds AS (
     SELECT now() AS stamp,(((now() AT TIME ZONE $2)::date+1)::timestamp AT TIME ZONE $2) AS tomorrow
   ), callbacks AS (
-    SELECT c.call_sid AS "callSid",c.to_number AS phone,p.name,f.callback_at AS "callbackAt",f.note,f.revision,
+    SELECT c.call_sid AS "callSid",${callParticipantSql} AS phone,p.name,f.callback_at AS "callbackAt",f.note,f.revision,
       COALESCE(f.reminder_ack_revision=f.revision,false) AS acknowledged
     FROM veilcall_call_followups f JOIN veilcall_calls c ON c.call_sid=f.call_sid
-    LEFT JOIN veilcall_contacts p ON p.operator_id=c.operator_id AND p.phone_number=c.to_number
+    LEFT JOIN veilcall_contacts p ON p.operator_id=c.operator_id AND p.phone_number=${callParticipantSql}
     WHERE c.operator_id=$1 AND f.outcome='callback_needed' AND f.completed_at IS NULL
       AND f.callback_at<(SELECT tomorrow FROM bounds)
   ), ranked AS (

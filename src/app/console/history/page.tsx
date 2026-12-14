@@ -1,3 +1,4 @@
+import {isHistoryView} from "@/lib/history-view";
 import type { Metadata } from "next";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
@@ -8,11 +9,11 @@ import { HistoryWorkspace } from "@/components/console/history-workspace";
 import { getReview } from "@/lib/review-store";
 import { callSidPattern } from "@/lib/review-validation";
 export const metadata:Metadata = {title:"Call history",robots:{index:false,follow:false}};
-export default async function CallHistoryPage({searchParams}:{searchParams:Promise<{call?:string | string[]}>}) {
+export default async function CallHistoryPage({searchParams}:{searchParams:Promise<{call?:string | string[];view?:string | string[]}>}) {
   const { userId } = await auth();
   if (!userId) redirect("/sign-in?redirect_url=%2Fconsole%2Fhistory");
   if (!(await isApprovedOperator(userId))) return <Unauthorized/>;
-  const {call}=await searchParams;
+  const {call,view}=await searchParams;
   let initialCall;
   let initialError;
   if (call) {
@@ -22,5 +23,5 @@ export default async function CallHistoryPage({searchParams}:{searchParams:Promi
       if (!initialCall) throw new Error();
     } catch {initialError="That call could not be opened. Choose another call below.";}
   }
-  return <HistoryWorkspace key={typeof call==="string" ? call : "history"} configured={reviewStorageConfigured()} initialCall={initialCall} initialError={initialError}/>;
+  return <HistoryWorkspace key={typeof call==="string" ? call : "history"} configured={reviewStorageConfigured()} initialView={isHistoryView(view)?view:'all'} initialCall={initialCall} initialError={initialError}/>;
 }

@@ -14,9 +14,11 @@ const database={query,connect:async()=>{const savepoint=`settlement_fixture_${++
 const config=loadModule('../src/lib/billing-config.ts',{'server-only':{},'@/lib/stripe-config':{getStripeMode:()=>'test'}});
 const rates=loadModule('../src/lib/billing-rates.ts',{'server-only':{},'@/lib/billing-config':config});
 const access=loadModule('../src/lib/customer-access.ts',{'server-only':{},'@/lib/review-db':{reviewDatabase:()=>database},'@/lib/billing-config':config,'@/lib/access':{}});
-const billing=loadModule('../src/lib/billing-store.ts',{'server-only':{},'@/lib/review-db':{reviewDatabase:()=>database},'@/lib/customer-access':access,'@/lib/billing-config':config,'@/lib/billing-rates':rates});
+const incoming=loadModule('../src/lib/customer-inbound-proof.ts',{'server-only':{},'@/lib/twilio-settlement-proof':loadModule('../src/lib/twilio-settlement-proof.ts',{'server-only':{}})});
+const billing=loadModule('../src/lib/billing-store.ts',{'@/lib/customer-inbound-proof':incoming,'server-only':{},'@/lib/review-db':{reviewDatabase:()=>database},'@/lib/customer-access':access,'@/lib/billing-config':config,'@/lib/billing-rates':rates});
 const evidence=loadModule('../src/lib/twilio-settlement-proof.ts',{'server-only':{}});
-const store=loadModule('../src/lib/twilio-settlement-store.ts',{'server-only':{},'@/lib/review-db':{reviewDatabase:()=>database},'@/lib/customer-access':access,'@/lib/billing-config':config,'@/lib/billing-store':billing,'@/lib/twilio-settlement-proof':evidence,'@/lib/live-calling-store':{assertLiveAdmission:async()=>{}}});
+const dnc=loadModule('../src/lib/do-not-call-store.ts',{'server-only':{},'@/lib/review-db':{reviewDatabase:()=>database},'@/lib/customer-access':access,'@/lib/billing-config':config});
+const store=loadModule('../src/lib/twilio-settlement-store.ts',{'@/lib/do-not-call-store':dnc,'server-only':{},'@/lib/review-db':{reviewDatabase:()=>database},'@/lib/customer-access':access,'@/lib/billing-config':config,'@/lib/billing-store':billing,'@/lib/twilio-settlement-proof':evidence,'@/lib/live-calling-store':{assertLiveAdmission:async()=>{}}});
 const review=loadModule('../src/lib/settlement-review-store.ts',{'server-only':{},'@/lib/review-db':{reviewDatabase:()=>database},'@/lib/customer-access':access,'@/lib/billing-config':config,'@/lib/twilio-settlement-store':store});
 let providerPending=false,providerReads=0;
 const service=loadModule('../src/lib/twilio-settlement-service.ts',{'server-only':{},'@/lib/billing-config':config,'@/lib/operator-caller-ids':{},'@/lib/voice-service':{},

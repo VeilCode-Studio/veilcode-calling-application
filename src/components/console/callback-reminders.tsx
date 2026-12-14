@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bell, CalendarClock, Check, Clock, Phone } from "lucide-react";
+import { ArrowUpRight, Bell, BellOff, CalendarClock, Check, CheckCircle2, Clock, Globe2, Phone, RefreshCw } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { localDateTime, localToUtc } from "@/lib/followup-validation";
 import { followUpsChanged, notifyFollowUpsChanged } from "@/lib/reminder-events";
 import type { CallbackReminder, ReminderAction, ReminderSummary } from "@/lib/reminder-types";
+import {Badge} from '@/components/ui/badge';
+import {Card,CardContent} from '@/components/ui/card';
+import {Skeleton} from '@/components/ui/skeleton';
+import {Accordion,AccordionItem,AccordionTrigger,AccordionContent} from '@/components/ui/accordion';
 import { EmailReminderSettings } from "@/components/console/email-reminder-settings";
 
 const ReminderContext=createContext<{data:ReminderSummary | null;error:string;refresh:()=>void;busy:boolean;open:boolean;setOpen:(value:boolean)=>void;act:(item:CallbackReminder,input:ReminderAction)=>Promise<boolean>} | null>(null);
@@ -79,30 +83,29 @@ export function CallbackReminders() {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild><Button variant="ghost" size="sm" className="reminder-trigger" aria-label={`Callback reminders${pending ? `, ${pending} due` : error ? ", unavailable" : ""}`}><Bell aria-hidden="true"/><span className="reminder-trigger-label">Reminders</span>{pending>0 && <span className="reminder-count">{pending>99 ? "99+" : pending}</span>}{error && <span aria-hidden="true">!</span>}</Button></SheetTrigger>
       <SheetContent className="reminder-sheet w-full sm:max-w-lg" onOpenAutoFocus={()=>setMessage("")}>
-        <SheetHeader><SheetTitle>Callback reminders</SheetTitle><SheetDescription>Today and anything overdue. Review callbacks here, or enable email reminders below.</SheetDescription></SheetHeader>
+        <SheetHeader><span className="reminder-header-icon"><Bell size={24} aria-hidden="true"/></span><div><p className="reminder-eyebrow">YOUR FOLLOW-UP DESK</p><SheetTitle>Callback reminders</SheetTitle><SheetDescription>Callbacks due today and overdue conversations.</SheetDescription></div></SheetHeader>
         <div className="reminder-body">
-          <div className="reminder-toolbar"><p>{data ? `${data.attentionCount} open · ${pending} new due` : error ? "Reminders unavailable" : "Loading reminders…"}</p><Button variant="ghost" size="sm" disabled={busy} onClick={refresh}>Refresh</Button></div>
+          {data&&<div className="reminder-summary"><Card><CardContent><span className="reminder-stat-icon"><CalendarClock size={18} aria-hidden="true"/></span><div><strong>{data.attentionCount}</strong><span>Open today &amp; overdue</span></div></CardContent></Card><Card data-attention={pending>0}><CardContent><span className="reminder-stat-icon"><Bell size={18} aria-hidden="true"/></span><div><strong>{pending}</strong><span>New due alerts</span></div></CardContent></Card></div>}
+          <div className="reminder-toolbar"><h3>Your callback queue</h3><Button variant="info-soft" size="sm" disabled={busy} onClick={refresh}><RefreshCw size={14} aria-hidden="true"/>Refresh</Button></div>
           {error && <Alert variant="destructive"><AlertTitle>Check your reminders</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}
           <p className="reminder-feedback" role="status">{message}</p>
-          {data && data.items.length===0 && <div className="reminder-empty"><CalendarClock aria-hidden="true"/><h3>You’re clear for today.</h3><p>Schedule a callback from a call’s outcome in call history.</p></div>}
+          {!data&&!error&&<div className="reminder-loading" role="status" aria-label="Loading callback reminders"><Skeleton className="h-20 w-full rounded-xl"/><Skeleton className="h-44 w-full rounded-xl"/><span className="sr-only">Loading callback reminders</span></div>}
+          {data&&data.items.length===0&&<Card className="reminder-empty"><CardContent><span className="reminder-empty-icon"><CheckCircle2 size={30} aria-hidden="true"/></span><Badge variant="outline">All caught up</Badge><h3>You are clear for today.</h3><p>Plan your next follow-up from a conversation in call history.</p><Button asChild variant="info"><Link href="/console/history" onClick={()=>setOpen(false)}>Choose a call<ArrowUpRight size={15} aria-hidden="true"/></Link></Button></CardContent></Card>}
           <ul className="reminder-list">{data?.items.map((item)=>{
             const due=Date.parse(item.callbackAt)<=Date.parse(data.generatedAt);
-            return <li key={`${item.callSid}:${item.revision}`}><div className="reminder-item-heading"><strong>{item.name || item.phone}</strong><span className={due ? "followup-overdue" : ""}>{due ? item.acknowledged ? "Due · alert dismissed" : "Due" : "Later today"}</span></div>
-              {item.name && <p>{item.phone}</p>}<time dateTime={item.callbackAt}>{new Date(item.callbackAt).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short",timeZone:data.timezone})}</time>
-              {item.note && <p className="reminder-note">{item.note}</p>}
-              <div className="reminder-actions"><Button asChild size="sm" variant="outline"><Link href={`/console?callback=${item.callSid}`} onClick={()=>setOpen(false)}><Phone aria-hidden="true"/> Open dialer</Link></Button>
-                <Button size="sm" variant="outline" disabled={busy} onClick={()=>void action(item,{action:"complete",revision:item.revision},"Callback completed.")}><Check aria-hidden="true"/> Complete</Button>
-                {due && <Button size="sm" variant="ghost" disabled={busy} onClick={()=>void action(item,{action:"snooze",revision:item.revision,minutes:15},"Callback moved to 15 minutes from now.")}><Clock aria-hidden="true"/> Snooze 15 min</Button>}
-                <Button size="sm" variant="ghost" disabled={busy} onClick={()=>{setDate(localDateTime(new Date(Math.max(Date.parse(item.callbackAt),Date.now()+3600000)).toISOString()));setDateError("");setEditor(item);}}>Reschedule</Button>
-                {due && !item.acknowledged && <Button size="sm" variant="ghost" disabled={busy} onClick={()=>void action(item,{action:"acknowledge",revision:item.revision},"Alert dismissed. The callback stays open.")}>Dismiss alert</Button>}
-              </div>
-            </li>;
+            return <li key={`${item.callSid}:${item.revision}`}><Card className="reminder-callback-card" data-due={due}><CardContent><div className="reminder-item-heading"><div className="reminder-contact"><span className="reminder-contact-avatar"><Phone size={18} aria-hidden="true"/></span><div><strong>{item.name||item.phone}</strong>{item.name&&<p>{item.phone}</p>}</div></div><Badge variant={due&&!item.acknowledged?'warning':'secondary'}>{due?item.acknowledged?'Alert dismissed':'Due now':'Later today'}</Badge></div>
+              <div className="reminder-scheduled"><CalendarClock size={15} aria-hidden="true"/><time dateTime={item.callbackAt}>{new Date(item.callbackAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short',timeZone:data.timezone})}</time></div>
+              {item.note&&<p className="reminder-note">{item.note}</p>}
+              <div className="reminder-actions reminder-primary-actions"><Button asChild size="sm"><Link href={`/console?callback=${item.callSid}`} onClick={()=>setOpen(false)}><Phone aria-hidden="true"/>Open dialer</Link></Button><Button size="sm" variant="outline" className="reminder-complete" disabled={busy} onClick={()=>void action(item,{action:'complete',revision:item.revision},'Callback completed.')}><Check aria-hidden="true"/>Complete</Button></div>
+              <div className="reminder-actions reminder-secondary-actions">{due&&<Button size="sm" variant="ghost" disabled={busy} onClick={()=>void action(item,{action:'snooze',revision:item.revision,minutes:15},'Callback moved to 15 minutes from now.')}><Clock aria-hidden="true"/>Snooze 15 min</Button>}<Button size="sm" variant="ghost" disabled={busy} onClick={()=>{setDate(localDateTime(new Date(Math.max(Date.parse(item.callbackAt),Date.now()+3600000)).toISOString()));setDateError('');setEditor(item);}}><CalendarClock aria-hidden="true"/>Reschedule</Button>{due&&!item.acknowledged&&<Button size="sm" variant="ghost" disabled={busy} onClick={()=>void action(item,{action:'acknowledge',revision:item.revision},'Alert dismissed. The callback stays open.')}><BellOff aria-hidden="true"/>Dismiss alert</Button>}</div>
+            </CardContent></Card></li>;
           })}</ul>
           {data && data.attentionCount>data.items.length && <p className="reminder-hint">Showing {data.items.length} of {data.attentionCount}. New due alerts appear first. View all follow-ups for the full queue.</p>}
-          <p className="reminder-hint">Times use {data?.timezone || "your browser’s timezone"}. Snoozing changes the callback time. Dismissing an alert keeps the callback open. Opening the dialer requires you to start the call.</p>
-          <Button asChild variant="outline"><Link href="/console/followups" onClick={()=>setOpen(false)}>View all follow-ups</Link></Button>
+          <div className="reminder-timezone"><Globe2 size={13} aria-hidden="true"/>Times in {data?.timezone||'your browser timezone'}</div>
+          <Accordion type="single" collapsible className="reminder-help"><AccordionItem value="help"><AccordionTrigger>How callback actions work</AccordionTrigger><AccordionContent><ul><li><strong>Snooze</strong> moves the callback 15 minutes ahead.</li><li><strong>Dismiss alert</strong> clears the alert and keeps the callback open.</li><li><strong>Open dialer</strong> prepares the number. You start the call.</li></ul></AccordionContent></AccordionItem></Accordion>
           <EmailReminderSettings />
         </div>
+        <div className="reminder-sheet-footer"><Button asChild variant="info-soft"><Link href="/console/followups" onClick={()=>setOpen(false)}>View all follow-ups<ArrowUpRight size={16} aria-hidden="true"/></Link></Button></div>
       </SheetContent>
     </Sheet>
     <Dialog open={!!editor} onOpenChange={(value)=>{if (!value && !busy)setEditor(null);}}><DialogContent onInteractOutside={(event)=>event.preventDefault()}><DialogHeader><DialogTitle>Reschedule callback</DialogTitle><DialogDescription>{editor?.name || editor?.phone} · Choose a future time in your browser’s timezone.</DialogDescription></DialogHeader>

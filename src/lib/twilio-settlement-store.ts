@@ -1,3 +1,4 @@
+import {assertCanCall} from '@/lib/do-not-call-store';
 import 'server-only';
 import {randomUUID} from 'node:crypto';
 import {reviewDatabase} from '@/lib/review-db';
@@ -24,6 +25,7 @@ export async function bindTwilioReservation(id:string,operatorId:string,to:strin
     const quote=(await client.query(`SELECT q.offer_id AS "offerId" FROM veilcall_call_reservations r
       JOIN veilcall_prepaid_quotes q ON q.id=r.quote_id WHERE r.id=$1 AND q.account_id=r.account_id`,[id])).rows[0];
     if(!quote?.offerId)throw new BillingError('An approved live offer is required.',403);
+    await assertCanCall(operatorId,to,client);
     await assertLiveAdmission(client,operatorId,from,quote.offerId);
     const result=await client.query(`UPDATE veilcall_call_reservations r SET status='active',call_sid=$2
       WHERE r.id=$1 AND r.status='reserved' AND r.expires_at>now() AND r.rate_accepted_at IS NOT NULL

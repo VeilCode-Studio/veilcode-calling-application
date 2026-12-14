@@ -13,8 +13,8 @@ test('owner rechecks require a bounded note, a current revision and no financial
     assert.throws(()=>review.settlementRecheckInput(value),error=>error.status===400);
 });
 test('scheduled recovery pins the shared workflow and its own audience',async()=>{
-  const repository='ghost-sys-coder/veilcode-calling-application',audience='https://call.veilcode.studio/call-settlement-recovery';
-  const valid={repository_id:'1414889716',repository_owner_id:'84653892',repository,ref:'refs/heads/master',sub:'signed-subject',
+  const repository='VeilCode-Studio/veilcode-calling-application',audience='https://call.veilcode.studio/call-settlement-recovery';
+  const valid={repository_id:'1414889716',repository_owner_id:'357179565',repository,ref:'refs/heads/master',sub:'signed-subject',
     workflow_ref:`${repository}/.github/workflows/callback-email-reminders.yml@refs/heads/master`,event_name:'schedule'};
   let payload=valid,fail=false,verified=0;
   const auth=loadModule('../src/lib/github-scheduler-auth.ts',{'server-only':{},jose:{createRemoteJWKSet:()=>({}),jwtVerify:async(_token,_keys,options)=>{

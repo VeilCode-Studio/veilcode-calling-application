@@ -269,11 +269,13 @@ const voiceConfig = {
   fromNumber: primaryCaller, callerIds: approvedCallers, signingSecret,
 };
 
-function authorizeRoute({ userId = "user_operator", approved = true, callers = approvedCallers } = {}) {
+function authorizeRoute({ userId = "user_operator", approved = true, callers = approvedCallers, block = false } = {}) {
   const route = loadModule("../src/app/api/voice/authorize/route.ts", {
     "@clerk/nextjs/server": { auth: async () => ({ userId }) },
     "@/lib/access": { operatorHasAccess: () => approved,isApprovedOperator:()=>true },
     "@/lib/number-access":{numberBody:request=>request.json()},"@/lib/live-calling-store":{},
+    "@/lib/request-quota":{requestQuota:async()=>null},
+    "@/lib/do-not-call-store":{assertCanCall:async()=>{if(block)throw new Error("Do Not Call");}},
     "@/lib/call-ticket": ticketModule,
     "@/lib/caller-ids": callerIdsModule,
     "@/lib/billing-call-access": {requireRealCallingAccess:()=>{}}, "@/lib/billing-config": {BillingError:class extends Error{}},
@@ -322,8 +324,10 @@ test("call authorization refuses globally configured caller IDs outside the oper
 });
 
 const voiceFormModule=loadModule('../src/lib/voice-webhook.ts',{'server-only':{},'@/lib/voice-service':{}});
-function webhookRoute(config = voiceConfig, approved = true) {
+function webhookRoute(config = voiceConfig, approved = true, block = false) {
   const route = loadModule("../src/app/api/voice/twiml/route.ts", {
+    "@/lib/request-quota":{requestQuota:async()=>null},
+    "@/lib/do-not-call-store":{assertCanCall:async()=>{if(block)throw new Error("Do Not Call");}},
     "@/lib/call-ticket": ticketModule,
     "@/lib/caller-ids": callerIdsModule,
     "@/lib/billing-call-access": {requireRealCallingAccess:()=>{}}, "@/lib/billing-config": {BillingError:class extends Error{}},
@@ -367,4 +371,10 @@ test("TwiML retains Twilio signature, account and operator identity validation",
   assert.equal((await webhookRoute()(ticket, { AccountSid: `AC${"d".repeat(32)}` })).status, 403);
   assert.equal((await webhookRoute()(ticket, { From: "client:user_other" })).status, 403);
   assert.equal((await webhookRoute(voiceConfig,false)(ticket)).status,403);
+});
+
+ test("manual authorization and old signed permits cannot bypass Do Not Call or storage failure",async()=>{
+  const response=await authorizeRoute({block:true})({to:"+442079460123",from:secondaryCaller});assert.notEqual(response.status,200);assert.equal((await response.json()).ticket,undefined);
+  const ticket=ticketModule.signCallTicket("user_operator","+442079460123",secondaryCaller,signingSecret);
+  const provider=await webhookRoute(voiceConfig,true,true)(ticket);assert.notEqual(provider.status,200);assert.doesNotMatch(await provider.text(),/<Dial/);
 });

@@ -1,4 +1,6 @@
 import "server-only";
+import {callParticipantSql} from "@/lib/call-participant";
+import {historyViewSql,type HistoryView} from "@/lib/history-view";
 import { randomUUID } from "node:crypto";
 import { reviewDatabase } from "@/lib/review-db";
 import { retentionDays } from "@/lib/review-validation";
@@ -6,12 +8,12 @@ import type { CallReview, ReviewRecording, ReviewInput } from "@/lib/review-type
 
 export interface CallMetadata {
   callSid: string; operatorId: string; to: string; from: string; country: string;
-  startedAt: Date; status: string; duration: number;
+  startedAt: Date; status: string; duration: number; direction?: 'inbound' | 'outbound';
 }
 export async function storeCall(call: CallMetadata) {
   await reviewDatabase().query(`INSERT INTO veilcall_calls
-    (call_sid,operator_id,to_number,from_number,country,started_at,status,duration_seconds)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+    (call_sid,operator_id,to_number,from_number,country,started_at,status,duration_seconds,direction)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
     ON CONFLICT (call_sid) DO UPDATE SET
       to_number=CASE WHEN EXCLUDED.to_number<>'' THEN EXCLUDED.to_number ELSE veilcall_calls.to_number END,
       from_number=CASE WHEN EXCLUDED.from_number<>'' THEN EXCLUDED.from_number ELSE veilcall_calls.from_number END,
@@ -21,13 +23,14 @@ export async function storeCall(call: CallMetadata) {
         AND EXCLUDED.status NOT IN ('completed','failed','busy','no-answer','canceled') THEN veilcall_calls.status ELSE EXCLUDED.status END,
       duration_seconds=GREATEST(veilcall_calls.duration_seconds,EXCLUDED.duration_seconds),updated_at=now()
     WHERE veilcall_calls.operator_id=EXCLUDED.operator_id`,
-  [call.callSid,call.operatorId,call.to,call.from,call.country,call.startedAt,call.status,call.duration]);
+  [call.callSid,call.operatorId,call.to,call.from,call.country,call.startedAt,call.status,call.duration,call.direction??'outbound']);
 }
 
 const recordingJson = `jsonb_build_object('sid',r.recording_sid,'status',r.status,'duration',r.duration_seconds,
-  'channels',r.channels,'createdAt',r.created_at,'expiresAt',r.expires_at,'deletedAt',r.deleted_at)`;
-const callSelect = `SELECT c.call_sid AS "callSid",c.to_number AS "to",c.from_number AS "from",c.country,
+  'kind',r.kind,'channels',r.channels,'createdAt',r.created_at,'expiresAt',r.expires_at,'deletedAt',r.deleted_at)`;
+const callSelect = `SELECT c.call_sid AS "callSid",c.to_number AS "to",c.from_number AS "from",c.country,c.direction,
   c.started_at AS "startedAt",c.status,c.duration_seconds AS duration,c.notes,c.rating,c.bookmarks,
+  (SELECT p.name FROM veilcall_contacts p WHERE p.operator_id=c.operator_id AND p.phone_number=${callParticipantSql} LIMIT 1) AS "contactName",
   COALESCE((SELECT jsonb_agg(${recordingJson} ORDER BY r.created_at) FROM veilcall_recordings r
     WHERE r.call_sid=c.call_sid),'[]'::jsonb) AS recordings FROM veilcall_calls c`;
 
@@ -35,9 +38,9 @@ function serializeCall(row: CallReview & { startedAt: Date | string }): CallRevi
   return { ...row, startedAt: new Date(row.startedAt).toISOString() };
 }
 
-export async function listReviews(operatorId: string, cursor?: { date: string; sid: string }) {
+export async function listReviews(operatorId: string, cursor?: { date: string; sid: string },view:HistoryView='all') {
   const result = await reviewDatabase().query<CallReview & { startedAt: Date }>(`${callSelect}
-    WHERE c.operator_id=$1 ${cursor ? "AND (c.started_at,c.call_sid)<($2::timestamptz,$3)" : ""}
+    WHERE c.operator_id=$1 ${historyViewSql(view)} ${cursor ? "AND (c.started_at,c.call_sid)<($2::timestamptz,$3)" : ""}
     ORDER BY c.started_at DESC,c.call_sid DESC LIMIT 21`, cursor ? [operatorId,cursor.date,cursor.sid] : [operatorId]);
   const items = result.rows.slice(0,20).map(serializeCall);
   const last = items.at(-1);

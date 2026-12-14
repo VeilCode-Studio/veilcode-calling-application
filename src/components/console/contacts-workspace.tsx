@@ -4,7 +4,7 @@ import {WorkspaceSkeleton} from '@/components/console/workspace-skeleton';
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { Pencil, Phone, Plus, Search, Trash2, Upload, Users } from "lucide-react";
+import { Ban, LoaderCircle, MoreHorizontal, Pencil, Phone, Plus, Search, Trash2, Upload, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -13,6 +13,10 @@ import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescript
 import { ContactFormDialog } from "@/components/console/contact-form-dialog";
 import { callingCountries } from "@/lib/calling-countries";
 import type { Contact, ContactPage } from "@/lib/contact-types";
+
+import {Badge} from '@/components/ui/badge';
+import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuSeparator,DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
+const DoNotCallManager=dynamic(()=>import('@/components/console/do-not-call-manager').then(module=>module.DoNotCallManager));
 
 const ContactImportDialog=dynamic(()=>import("@/components/console/contact-import-dialog").then((module)=>module.ContactImportDialog));
 
@@ -30,6 +34,7 @@ export function ContactsWorkspace({configured}:{configured:boolean}) {
   const [deleting,setDeleting]=useState<Contact | null>(null);
   const [deleteBusy,setDeleteBusy]=useState(false);
   const [importing,setImporting]=useState(false);
+  const [suppression,setSuppression]=useState<{phone:string}|null>(null);
 
   useEffect(()=>{
     if (!configured) return;
@@ -50,12 +55,12 @@ export function ContactsWorkspace({configured}:{configured:boolean}) {
 
   return <div className="contacts-page shell">
     <div className="history-title"><div><p className="dialer-eyebrow"><span className="dialer-blink"/> VEILCALL / ADDRESS BOOK</p><h1>Contacts</h1><p>Keep the right number and a little context close at hand.</p></div>
-      <div className="contacts-title-actions"><Button variant="outline" disabled={!configured || busy} onClick={()=>{setMessage("");setImporting(true);}}><Upload aria-hidden="true"/> Import CSV</Button><Button disabled={!configured || busy} onClick={()=>{setMessage("");setEditor({contact:null});}}><Plus aria-hidden="true"/> New contact</Button></div>
+      <div className="contacts-title-actions"><Button variant="info-soft" disabled={!configured||busy} onClick={()=>setSuppression({phone:''})}><Ban/>Do Not Call</Button><Button variant="outline" disabled={!configured || busy} onClick={()=>{setMessage("");setImporting(true);}}><Upload aria-hidden="true"/> Import CSV</Button><Button disabled={!configured || busy} onClick={()=>{setMessage("");setEditor({contact:null});}}><Plus aria-hidden="true"/> New contact</Button></div>
     </div>
     <form className="contacts-search" role="search" onSubmit={(event)=>{event.preventDefault();setLoading(true);setError("");setQuery(search.trim());setRevision((value)=>value+1);}}>
       <div><Search size={17} aria-hidden="true"/><Input aria-label="Search contacts" placeholder="Search by name, company, or number" maxLength={120} value={search} disabled={!configured || busy} onChange={(event)=>setSearch(event.target.value)}/></div>
-      <Button type="submit" variant="outline" disabled={!configured || busy}>Search</Button>
-      {query && <Button type="button" variant="ghost" disabled={busy} onClick={()=>{setSearch("");setQuery("");reload();}}>Clear</Button>}
+      <Button type="submit" variant="info" disabled={!configured || busy}>{loading?<LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none"/>:<Search aria-hidden="true"/>}{loading?'Searching…':'Search contacts'}</Button>
+      {query && <Button type="button" variant="info-soft" disabled={busy} onClick={()=>{setSearch("");setQuery("");reload();}}><X aria-hidden="true"/>Clear search</Button>}
     </form>
     {loading && items.length===0 && <WorkspaceSkeleton label="Loading contacts"/>}<p className="contacts-feedback" role="status" aria-live="polite">{message}</p>
     {error && <div className="review-message" role="alert">{error}<Button variant="outline" size="sm" onClick={reload} disabled={busy}>Retry</Button></div>}
@@ -65,12 +70,15 @@ export function ContactsWorkspace({configured}:{configured:boolean}) {
         <TableHeader><TableRow><TableHead>Contact</TableHead><TableHead>Phone &amp; country</TableHead><TableHead className="contacts-notes-heading">Notes</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
         <TableBody>{items.map((contact)=><TableRow key={contact.id}>
           <TableCell><div className="contact-person"><strong>{contact.name}</strong><span>{contact.company || "—"}</span></div></TableCell>
-          <TableCell><div className="contact-number"><span>{contact.phone}</span><small>{callingCountries.find((item)=>item.code===contact.country)?.name}</small></div></TableCell>
+          <TableCell><div className="contact-number"><span>{contact.phone}</span>{contact.doNotCall&&<Badge variant="warning">Do Not Call</Badge>}<small>{callingCountries.find((item)=>item.code===contact.country)?.name}</small></div></TableCell>
           <TableCell className="contact-notes"><p title={contact.notes}>{contact.notes || "—"}</p></TableCell>
           <TableCell><div className="contact-actions">
-            <Button asChild variant="outline" size="sm"><Link href={`/console?contact=${contact.id}`} aria-label={`Open ${contact.name} in dialer`}><Phone aria-hidden="true"/><span>Dial</span></Link></Button>
-            <Button variant="ghost" size="icon-sm" aria-label={`Edit ${contact.name}`} disabled={busy} onClick={()=>setEditor({contact})}><Pencil aria-hidden="true"/></Button>
-            <Button variant="ghost" size="icon-sm" aria-label={`Delete ${contact.name}`} disabled={busy} onClick={()=>{setMessage("");setDeleting(contact);}}><Trash2 aria-hidden="true"/></Button>
+            {contact.doNotCall?<Button variant="outline" size="sm" disabled><Ban aria-hidden="true"/>Blocked</Button>:<Button asChild variant="outline" size="sm"><Link href={`/console?contact=${contact.id}`} aria-label={`Open ${contact.name} in dialer`}><Phone aria-hidden="true"/><span>Dial</span></Link></Button>}
+            <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${contact.name}`} disabled={busy}><MoreHorizontal/></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={()=>setEditor({contact})}><Pencil/>Edit contact</DropdownMenuItem>
+              <DropdownMenuItem onSelect={()=>setSuppression({phone:contact.phone})}><Ban/>{contact.doNotCall?'Review Do Not Call':'Add to Do Not Call'}</DropdownMenuItem>
+              <DropdownMenuSeparator/><DropdownMenuItem onSelect={()=>{setMessage('');setDeleting(contact);}}><Trash2/>Delete contact</DropdownMenuItem>
+            </DropdownMenuContent></DropdownMenu>
           </div></TableCell>
         </TableRow>)}</TableBody>
       </Table>{cursor && <div className="contacts-more"><Button variant="outline" disabled={busy} onClick={async()=>{
@@ -84,6 +92,7 @@ export function ContactsWorkspace({configured}:{configured:boolean}) {
         finally {setLoadingMore(false);}
       }}>{loadingMore ? "Loading…" : "Load more contacts"}</Button></div>}</div>}
     <p className="history-footnote">Only your operator account can access these contacts. Opening the dialer fills in the number; you decide when to place the call.</p>
+    {suppression&&<DoNotCallManager initialPhone={suppression.phone} onClose={()=>setSuppression(null)} onSaved={reload}/>}
     {editor && <ContactFormDialog key={editor.contact?.id ?? "new"} contact={editor.contact} onClose={()=>setEditor(null)} onSaved={(contact)=>{
       setEditor(null);setMessage(`${contact.name} saved.`);setSearch("");setQuery("");reload();
     }}/>}

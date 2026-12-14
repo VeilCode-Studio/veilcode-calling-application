@@ -1,4 +1,7 @@
 "use client";
+import Link from "next/link";
+import {callbackTarget,callParticipant} from "@/lib/call-participant";
+import {missedIncomingCall} from "@/lib/history-view";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +18,7 @@ import type { CallReview, ReviewBookmark } from "@/lib/review-types";
 export function CallReviewPanel({ call, onDirtyChange, onUpdated }: {
   call:CallReview; onDirtyChange:(dirty:boolean) => void; onUpdated:(call:CallReview) => void;
 }) {
+  const target=callbackTarget(call),missed=missedIncomingCall(call);
   const [review,setReview] = useState(call);
   const [notes,setNotes] = useState(call.notes);
   const [rating,setRating] = useState<number | null>(call.rating);
@@ -41,11 +45,14 @@ export function CallReviewPanel({ call, onDirtyChange, onUpdated }: {
   },[refresh]);
   function changed() { setDirty(true); setMessage(""); }
   return <section className="review-panel" aria-label="Selected call review">
-    <div className="review-panel-heading"><div><span className="terminal-overline">CONVERSATION / REVIEW</span><h2>{call.to || "Unknown recipient"}</h2></div><Button variant="ghost" type="button" className="review-icon-button" disabled={loading} aria-label="Refresh recording availability" onClick={() => {
+    <div className="review-panel-heading"><div><span className="terminal-overline">CONVERSATION / REVIEW</span><h2>{call.contactName || callParticipant(call) || "Unknown caller"}</h2></div><Button variant="ghost" type="button" className="review-icon-button" disabled={loading} aria-label="Refresh recording availability" onClick={() => {
       setLoading(true); refresh().catch((issue) => setMessage(issue.message)).finally(() => { if (mounted.current) setLoading(false); });
     }}><RefreshCw size={17}/></Button></div>
-    <dl className="review-call-facts"><div><dt>CALLED FROM</dt><dd>{call.from || "Not available"}</dd></div><div><dt>TELEPHONE DURATION</dt><dd>{Math.floor(call.duration/60)}m {call.duration%60}s</dd></div><div><dt>CALL STATUS</dt><dd>{call.status.replaceAll("-"," ")}</dd></div></dl>
-    <FollowUpEditor callSid={call.callSid} onDirtyChange={setFollowUpDirty}/>
+    <dl className="review-call-facts"><div><dt>CALLED FROM</dt><dd>{call.from || "Not available"}</dd></div><div><dt>{call.direction==='inbound'?'CONVERSATION DURATION':'TELEPHONE DURATION'}</dt><dd>{Math.floor(call.duration/60)}m {call.duration%60}s</dd></div><div><dt>CALL STATUS</dt><dd>{call.status.replaceAll("-"," ")}</dd></div></dl>
+    {call.contactName&&<p className="review-peer-number">{callParticipant(call)}</p>}
+    {missed&&target&&<Button asChild variant="info-soft" disabled={dirty||followUpDirty}><Link href={`/console?callback=${call.callSid}`} aria-disabled={dirty||followUpDirty} onClick={event=>{if(dirty||followUpDirty)event.preventDefault();}}>Open callback dialer</Link></Button>}
+    {missed&&!target&&<p className="review-message">This caller&apos;s number is private or outside supported callback countries. You can still save a follow-up note.</p>}
+    <FollowUpEditor callSid={call.callSid} onDirtyChange={setFollowUpDirty} missed={missed}/>
     <div className="review-section-title"><h3>Recordings</h3><span>{loading ? "Checking availability…" : `${review.recordings.length} recording${review.recordings.length === 1 ? "" : "s"}`}</span></div>
     {loading && review.recordings.length===0 && <div className="grid gap-3" role="status" aria-label="Checking recording availability"><Skeleton className="h-16 w-full rounded-lg"/><Skeleton className="h-3 w-44 max-w-full"/></div>}
     {!loading && review.recordings.length === 0 && <div className="review-no-audio"><Badge variant="outline">No recording</Badge><p>Unrecorded calls cannot be recovered. For future calls, confirm consent and use Start recording in the dialer.</p></div>}

@@ -11,7 +11,7 @@ export interface TwilioCallRecord {
 }
 export interface TwilioSettlementProof {
   source:'twilio-api';accountSid:string;
-  parent:TwilioCallRecord;child:TwilioCallRecord;
+  parent:TwilioCallRecord;child:TwilioCallRecord|null;
 }
 const sid=/^CA[0-9a-f]{32}$/;
 export function realTwilioAccount(accountSid:string):boolean {

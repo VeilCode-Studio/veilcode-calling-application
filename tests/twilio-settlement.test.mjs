@@ -40,7 +40,8 @@ function providerFixture({value=proof(),children,fail=false}={}){
   let calls=0;
   const api=Object.assign(()=>({fetch:async()=>{calls++;if(fail)throw new Error('private SDK URL');return value.parent;}}),
     {list:async params=>{calls++;assert.deepEqual(params,{parentCallSid:parent,limit:2});return children??[value.child];}});
-  const provider=loadModule('../src/lib/twilio-settlement-provider.ts',{'server-only':{},'@/lib/voice-service':{voiceService:()=>({calls:api})},'@/lib/twilio-settlement-proof':evidence});
+  const incoming=loadModule('../src/lib/customer-inbound-proof.ts',{'server-only':{},'@/lib/twilio-settlement-proof':evidence});
+  const provider=loadModule('../src/lib/twilio-settlement-provider.ts',{'@/lib/customer-inbound-proof':incoming,'server-only':{},'@/lib/voice-service':{voiceService:()=>({calls:api})},'@/lib/twilio-settlement-proof':evidence});
   return {provider,calls:()=>calls};
 }
 test('the provider adapter refuses test wallets and changed accounts before contacting Twilio',async()=>{

@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { CallbackReminderProvider, CallbackReminderNotice, CallbackReminders } from "@/components/console/callback-reminders";
+import {IncomingCalls} from '@/components/console/incoming-calls';
 
 export function ConsoleShell({ children, defaultOpen = true, admin=false }: { children:React.ReactNode; defaultOpen?:boolean;admin?:boolean }) {
   const pathname = usePathname();
@@ -27,7 +28,7 @@ export function ConsoleShell({ children, defaultOpen = true, admin=false }: { ch
         </div>
         <div className="workspace-account"><Badge variant="outline" className="workspace-private-badge"><span className="workspace-status-dot"/>Private workspace</Badge><Button asChild variant="outline" size="sm" className="workspace-quick-call"><Link href="/console"><Phone aria-hidden="true"/>New call</Link></Button><CallbackReminders /><WorkspaceMenu admin={admin}/><UserButton /></div>
       </header>
-      <CallbackReminderNotice />{children}
+      <IncomingCalls /><CallbackReminderNotice />{children}
     </SidebarInset>
     <MobileNavigation />
   </SidebarProvider></CallbackReminderProvider>;

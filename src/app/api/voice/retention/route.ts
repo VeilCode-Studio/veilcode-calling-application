@@ -1,3 +1,4 @@
+import {recordServiceHealth} from "@/lib/service-health-store";
 import { timingSafeEqual } from "node:crypto";
 import { expiredRecordings } from "@/lib/review-store";
 import { deleteProviderRecording } from "@/lib/review-service";
@@ -17,6 +18,7 @@ export async function GET(request: Request) {
       if (Date.now()-started > 45000) break;
       try { await deleteProviderRecording(sid); deleted += 1; } catch { /* Tombstones keep audio private until the next retry. */ }
     }
+    await recordServiceHealth('retention',deleted===expired.length);
     return voiceJson({ deleted, remaining:expired.length-deleted });
-  } catch { return voiceJson({ error:"Retention processing unavailable." },503); }
+  } catch { await recordServiceHealth('retention',false).catch(()=>{});return voiceJson({ error:"Retention processing unavailable." },503); }
 }

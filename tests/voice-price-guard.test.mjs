@@ -55,7 +55,7 @@ test('paid admission checks supplier prices before saving a quote or changing he
     }};
     const provider=guard(async()=>{requests.push('pricing');if(outcome==='outage')throw Error('outage');return snapshot(outcome==='cost'?'0.32':'0.03050');});
     const billingRates=loadModule('../src/lib/billing-rates.ts',{'server-only':{},'@/lib/billing-config':config});
-    const live=loadModule('../src/lib/live-calling-store.ts',{'server-only':{},'@/lib/billing-config':{...config,liveBillingEnabled:()=>true},
+    const live=loadModule('../src/lib/live-calling-store.ts',{'@/lib/do-not-call-store':{assertCanCall:async()=>{}},'server-only':{},'@/lib/billing-config':{...config,liveBillingEnabled:()=>true},
       '@/lib/customer-access':{billingTransaction:run=>run(database)},'@/lib/billing-store':{getBillingAccount:async()=>account,lockBillingAccount:async()=>account,expireUnusedReservations:async()=>{}},
       '@/lib/billing-rates':billingRates,'@/lib/pilot-values':{pilotOfferIssues:()=>[]},'@/lib/rate-draft-types':routes,'@/lib/destination':{validateCallingDestination:value=>value},'@/lib/voice-price-guard':provider});
     if(outcome==='ok'){const quote=await live.createLiveQuote('user_fixture',to,from);assert.equal(quote.heldMicro,460000);}

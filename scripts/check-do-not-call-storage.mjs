@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {readFile,readdir} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import pg from 'pg';
+import {loadModule} from '../tests/support/load-typescript.mjs';
+createRequire(import.meta.url)('@next/env').loadEnvConfig(process.cwd());
+const host=process.env.DNC_TEST_HOST;
+if(host!=='ep-noisy-waterfall-b9lcv5rb.c-7.eu-central-1.aws.neon.tech')throw new Error('Use only the isolated validation database.');
+const url=new URL(process.env.DIRECT_DATABASE_URL||process.env.DATABASE_URL);url.hostname=host;
+const client=new pg.Client({connectionString:url.toString(),connectionTimeoutMillis:15000,statement_timeout:15000}),parallel=new pg.Client({connectionString:url.toString(),connectionTimeoutMillis:15000,statement_timeout:15000});
+const config=loadModule('../src/lib/billing-config.ts',{'server-only':{},'@/lib/stripe-config':{}});
+let sequence=0;const database={query:(...args)=>client.query(...args),connect:async()=>{const savepoint='dnc_'+ ++sequence;return {query:(sql,...args)=>client.query(sql==='BEGIN'?`SAVEPOINT ${savepoint}`:sql==='COMMIT'?`RELEASE SAVEPOINT ${savepoint}`:sql==='ROLLBACK'?`ROLLBACK TO SAVEPOINT ${savepoint}`:sql,...args),release:()=>{}};}};
+const access=loadModule('../src/lib/customer-access.ts',{'server-only':{},'@/lib/review-db':{reviewDatabase:()=>database},'@/lib/billing-config':config,'@/lib/access':{}});
+const store=loadModule('../src/lib/do-not-call-store.ts',{'server-only':{},'@/lib/review-db':{reviewDatabase:()=>database},'@/lib/customer-access':access,'@/lib/billing-config':config});
+const contacts=loadModule('../src/lib/contact-store.ts',{'server-only':{},'@/lib/review-db':{reviewDatabase:()=>database}});
+const owner='fixture_dnc_'+randomBytes(6).toString('hex'),other='other_'+owner,phone='+442079460123',input={name:'Synthetic DNC fixture',company:'',phone,country:'GB',notes:''};
+await client.connect();await parallel.connect();
+try{
+ await client.query('BEGIN');await parallel.query('BEGIN');
+ for(const name of (await readdir(new URL('../migrations/',import.meta.url))).filter(name=>/^\d+_.*\.sql$/.test(name)).sort())await client.query(await readFile(new URL('../migrations/'+name,import.meta.url),'utf8'));
+ const contact=await contacts.createContact(owner,input);assert.equal(contact.doNotCall,false);
+ await store.setDoNotCall(owner,phone,true,'Caller requested no further calls');
+ assert.equal((await contacts.getContact(contact.id,owner)).doNotCall,true);
+ await assert.rejects(store.assertCanCall(owner,phone,client),error=>error.status===403);await store.assertCanCall(other,phone,client);
+ assert.equal((await store.listDoNotCall(other)).items.length,0);
+ const held=await parallel.query('SELECT pg_try_advisory_xact_lock(hashtextextended($1,0)) AS acquired',[JSON.stringify([owner,phone])]);assert.equal(held.rows[0].acquired,false,'block and admission serialize for the same owner/number');
+ assert.equal((await parallel.query('SELECT pg_try_advisory_xact_lock(hashtextextended($1,0)) AS acquired',[JSON.stringify(['different_'+owner,phone])])).rows[0].acquired,true,'unrelated account does not share the lock');
+ await contacts.updateContact(contact.id,owner,{...input,phone:'+442079460124'});await store.setDoNotCall(owner,phone,true,'Duplicate request');
+ assert.equal((await store.listDoNotCall(owner)).items.length,1);
+ await contacts.deleteContact(contact.id,owner);const reimport=await contacts.createContact(owner,input);assert.equal(reimport.doNotCall,true,'reimport cannot clear a block');
+ await store.setDoNotCall(other,phone,false,'Foreign restoration attempt');await assert.rejects(store.assertCanCall(owner,phone),error=>error.status===403);
+ await store.setDoNotCall(owner,phone,false,'Explicit request to call again');await store.assertCanCall(owner,phone);
+ assert.equal((await contacts.getContact(reimport.id,owner)).doNotCall,false);
+ const audit=(await client.query('SELECT action,reason FROM veilcall_do_not_call_audit WHERE operator_id=$1 ORDER BY created_at,id',[owner])).rows;
+ assert.equal(audit.length,2);assert.deepEqual(audit.map(row=>row.action).sort(),['block','unblock']);
+ console.log('Do Not Call SQL passed: normalized ownership, contact read flags, edits/deletion/reimport survival, idempotence, audited restoration and admission lock isolation. All schema and fixtures rolled back.');
+}finally{await parallel.query('ROLLBACK').catch(()=>{});await client.query('ROLLBACK').catch(()=>{});await parallel.end();await client.end();}

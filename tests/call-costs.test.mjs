@@ -45,7 +45,7 @@ function serviceFixture({parentPatch={},childrenPatch,recordingsPatch,usagePatch
   const calls=()=>({fetch:async()=>{if(fail)throw new Error('private provider details');return parent;}});
   calls.list=async()=>{reads++;return childrenPatch??[child];};
   const client={calls,recordings:{list:async()=>{reads++;return recordingsPatch??[recording];}},usage:{records:{list:async()=>{const period=values.costPeriod('30d');return usagePatch??[{accountSid,category:'recordingstorage',price:'0.0005',priceUnit:'usd',startDate:new Date(period.startDate),endDate:new Date(period.endDate),asOf:new Date().toISOString()}];}}}};
-  const service=loadModule('../src/lib/call-cost-service.ts',{'server-only':{},'@/lib/voice-service':{voiceService:()=>client},'@/lib/call-cost-values':values,
+  const service=loadModule('../src/lib/call-cost-service.ts',{'server-only':{},'@/lib/review-store':{getReview:async()=>null},'@/lib/voice-service':{voiceService:()=>client},'@/lib/call-cost-values':values,
     '@/lib/call-cost-store':{claimCostCalls:async()=>[source],costRecordingReferences:async()=>stored,saveCallCosts:async(...args)=>{saved=args;},failCallCosts:async()=>{failed++;},dueCostCalls:async()=>0,saveStorageCost:async()=>{}},
   });
   return {service,saved:()=>saved,failed:()=>failed,reads:()=>reads};
@@ -104,7 +104,7 @@ test('cost API errors do not expose credentials or substitute zero costs for fai
 });
 test('terminal callbacks schedule cost capture after responding; active and invalid callbacks do not',async()=>{
   const callbacks=[];let status='completed',captures=0;
-  const route=loadModule('../src/app/api/voice/calls/callback/route.ts',{
+  const route=loadModule('../src/app/api/voice/calls/callback/route.ts',{'@/lib/twilio-settlement-store':{wakeTwilioSettlement:async()=>{}},'@/lib/twilio-settlement-service':{reconcileTwilioSettlements:async()=>{}},
     '@/lib/voice-webhook':{verifiedVoiceWebhook:async()=>status==='invalid' ? null : {ParentCallSid:parentSid,CallSid:childSid,CallStatus:status,CallDuration:'60'}},
     '@/lib/review-db':{reviewDatabase:()=>({query:async()=>{}})},'@/lib/review-validation':{callSidPattern:/^CA[0-9a-f]{32}$/},
     'next/server':{after:callback=>callbacks.push(callback)},'@/lib/call-cost-service':{captureCallCost:async sid=>{assert.equal(sid,parentSid);captures++;}},

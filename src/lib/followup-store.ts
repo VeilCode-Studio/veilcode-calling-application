@@ -1,4 +1,5 @@
 import "server-only";
+import {callParticipantSql} from "@/lib/call-participant";
 import type { Pool } from "pg";
 import { reviewDatabase } from "@/lib/review-db";
 import type { FollowUp, FollowUpInput, FollowUpItem, FollowUpView } from "@/lib/followup-types";
@@ -34,9 +35,9 @@ export async function saveFollowUp(callSid:string,operatorId:string,input:Follow
 export async function listFollowUps(operatorId:string,view:FollowUpView,cursor?:{date:string;sid:string}) {
   const filter=view==="completed" ? "f.completed_at IS NOT NULL" : `f.completed_at IS NULL${view==="overdue" ? " AND f.callback_at<now()" : view==="upcoming" ? " AND f.callback_at>=now()" : ""}`;
   const result=await reviewDatabase().query<Row & {phone:string;country:string;name:string | null;company:string | null}>(
-    `SELECT ${fields},c.to_number AS phone,c.country,p.name,p.company FROM veilcall_calls c
+    `SELECT ${fields},${callParticipantSql} AS phone,c.country,p.name,p.company FROM veilcall_calls c
     JOIN veilcall_call_followups f ON f.call_sid=c.call_sid
-    LEFT JOIN veilcall_contacts p ON p.operator_id=c.operator_id AND p.phone_number=c.to_number
+    LEFT JOIN veilcall_contacts p ON p.operator_id=c.operator_id AND p.phone_number=${callParticipantSql}
     WHERE c.operator_id=$1 AND f.callback_at IS NOT NULL AND ${filter}
     ${cursor ? "AND (f.callback_at,c.call_sid)>($2::timestamptz,$3)" : ""}
     ORDER BY f.callback_at,c.call_sid LIMIT 51`,cursor ? [operatorId,cursor.date,cursor.sid] : [operatorId]);

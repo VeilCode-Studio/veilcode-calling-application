@@ -1,3 +1,4 @@
+import {requestQuota} from '@/lib/request-quota';
 import { auth } from "@clerk/nextjs/server";
 import twilio from "twilio";
 import { operatorHasAccess as isApprovedOperator } from "@/lib/access";
@@ -14,6 +15,7 @@ export async function GET() {
   if (!userId) return voiceJson({ error: "Sign in to continue." }, 401);
   if (!(await isApprovedOperator(userId))) return voiceJson({ error: "This user is not an approved operator." }, 403);
 
+  const limited=await requestQuota(userId,'voice-token');if(limited)return limited;
   try {
     await requireRealCallingAccess(userId);
     const config = getVoiceConfig();
