@@ -1,6 +1,6 @@
 # Self-service onboarding and introductory credit
 
-This release prepares signup for launch after Twilio compliance paperwork. It does not open signup automatically, purchase numbers or change the active published offer. No new environment variables are required.
+This release prepares signup for launch after Twilio compliance paperwork. Deploying it does not automatically open self-service signup, purchase numbers or change the active published offer. No new environment variables are required.
 
 ## Customer journey
 
@@ -21,12 +21,14 @@ Existing caller-specific published rates remain exact. For other verified caller
 
 ## Release sequence
 
-Apply additive migrations through `021_self_service_trial.sql` before deploying this code. Migration 021 was not applied persistently by implementation checks. Test in the isolated validation database with rollback fixtures and stubbed provider responses; never run signup/verification/trial automation against production.
+Apply additive migrations through `022_launch_controls.sql` before deploying this code. Implementation checks apply schema changes inside rollback transactions; production rollout applies them separately. Never run signup/verification/trial automation against production.
 
-Keep the active offer unchanged while paperwork is pending. After compliance is ready, review the new `2026-12-self-service-v1` policy edition and standard route prices, enable the owner offer's **Self-service launch** checkbox, stage it and explicitly publish it through the existing release controls. The existing live-commerce switch, matching Twilio account and pause controls also apply. An older offer without `selfServe: true` keeps the new trial/automatic setup closed. Pausing admission must not prevent existing calls from settling.
+The owner controls availability under **Billing & credit → Administration → Launch controls**. Automatic onboarding, new free trials and new phone-number requests are independent switches, all initially off. Changes persist immediately, require owner authorization and same-origin requests, reject stale revisions, and record an actor audit. Existing trial grants, purchased balances, active calls, number assignments and settlement are preserved when a switch is turned off. New-number requests and manual assignment are blocked while their switch is off; turning it on never purchases a number automatically.
+
+Keep the active offer unchanged while paperwork is pending. After compliance is ready, review the new `2026-12-self-service-v1` policy edition and standard route prices, enable the owner offer's **Self-service launch** checkbox, stage it and explicitly publish it through the existing release controls. Then use Launch controls to open automatic onboarding and/or new trial grants. The existing live-commerce switch, matching Twilio account and pause controls also apply. An older offer without `selfServe: true` keeps the new trial/automatic setup closed even if its availability switch is on. Payment and customer paid-calling pause/resume remains in Paid pilot setup. Pausing new activity must not prevent existing calls from settling.
 
 Use `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, and `node scripts/check-self-service-storage.mjs`. The storage script pins the isolated validation hostname, substitutes deterministic provider/Clerk fixtures and rolls back schema changes and records. Browser fixtures under ignored `artifacts/ui-qa` intercept all APIs; they make no real verification calls, grants or payments.
 
 Implementation verification passed the rollback storage script: minimal automatic setup; an idempotent $1 grant and unchanged seven-day expiry; duplicate-email and owner exclusions; three-minute trial quotes; one outstanding hold; canonical settlement after expiry exactly once; no purchased-balance debit; paid upgrade behavior; and unused holds returning to their original bucket. Responsive browser fixtures passed at 320, 390, 768 and 1440 pixels, including explicit consent, telephone verification code instructions, trial activation, persistent payment feedback and disabled prelaunch actions. All verification providers were stubbed.
 
-The final local suite passed 250 tests, lint and type checks. Production compilation, generated-route type checks and static generation succeeded; the final build command exited on the pre-existing Next.js `SecurityFatalError` upgrade advisory, including on retry. The framework upgrade remains deferred by the owner's instruction. These changes have not been deployed and self-service remains unpublished.
+The local suite passed 254 tests. Responsive fixtures also verified owner switches independently, refresh persistence and persistent stale-write feedback at 320/390/768/1440px. Production compilation, generated-route type checks and static generation succeeded; the local build command still exits on the pre-existing Next.js `SecurityFatalError` upgrade advisory. The framework upgrade remains deferred by the owner's instruction; record the hosted production build result separately during rollout.

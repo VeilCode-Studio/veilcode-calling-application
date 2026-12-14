@@ -37,6 +37,7 @@ export async function numberBody(request:Request):Promise<unknown> {
   try {return JSON.parse(new TextDecoder().decode(bytes));}catch{throw new NumberSetupError("Enter valid request details.",400);}
 }
 export function numberApiError(error:unknown):Response {
+  if(error&&typeof error==='object'&&'name' in error&&error.name==='BillingError')return voiceJson({error:(error as Error).message},Number((error as {status?:number}).status)||400);
   if (error instanceof NumberSetupError) return voiceJson({error:error.message},error.status);
   if ((error as {code?:string} | null)?.code==="23505") return voiceJson({error:"This number already has an active assignment or request. Refresh before trying again."},409);
   return voiceJson({error:"Number setup is temporarily unavailable. Please try again."},503);

@@ -3,7 +3,7 @@ import test from 'node:test';
 import {loadModule} from './support/load-typescript.mjs';
 const config=loadModule('../src/lib/billing-config.ts',{'server-only':{},'@/lib/stripe-config':{getStripeMode:()=>'live'}});
 const values=loadModule('../src/lib/self-service-values.ts');
-const base={'server-only':{},'@/lib/billing-config':config,'@/lib/review-db':{},'@/lib/pilot-store':{},'@/lib/customer-access':{},'@/lib/billing-store':{},'@/lib/number-store':{},'@/lib/access':{},'@/lib/number-validation':{},'@/lib/number-service':{},'@/lib/trial-credit':{},'@/lib/self-service-values':values};
+const base={'@/lib/launch-controls':{launchControls:async()=>({self_service:false,trials:false,new_numbers:false}),requireLaunchFeature:async()=>{}},'server-only':{},'@/lib/billing-config':config,'@/lib/review-db':{},'@/lib/pilot-store':{},'@/lib/customer-access':{},'@/lib/billing-store':{},'@/lib/number-store':{},'@/lib/access':{},'@/lib/number-validation':{},'@/lib/number-service':{},'@/lib/trial-credit':{},'@/lib/self-service-values':values};
 test('self-service is opt-in and preserves exact published rates',()=>{
  const offer={rates:{'+442079460124':{GB_MOBILE:{rateMicro:90000,feeMicro:10000}},'+447512345678':{GB_MOBILE:{rateMicro:110000,feeMicro:4000}}}};
  assert.equal(values.selfServiceEnabled(offer),false);

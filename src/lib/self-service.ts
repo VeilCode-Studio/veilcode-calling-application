@@ -12,16 +12,17 @@ import {normalizeCallerNumber,businessCountries} from '@/lib/number-validation';
 import {startNumberVerification,assertNotConfiguredNumber,numberVerificationEnabled} from '@/lib/number-service';
 import {trialState} from '@/lib/trial-credit';
 import {dailyTrialLimit} from '@/lib/self-service-values';
+import {launchControls,requireLaunchFeature} from '@/lib/launch-controls';
 export async function verifiedSignupIdentity(operatorId:string){
  const user=await (await clerkClient()).users.getUser(operatorId);
  const email=user.emailAddresses.find(row=>row.id===user.primaryEmailAddressId);
  if(user.banned||user.locked||email?.verification?.status!=='verified')throw new BillingError('Verify your sign-in email before continuing. If your account is restricted, contact support.',403);
  return {email:email.emailAddress.trim().toLowerCase(),name:[user.firstName,user.lastName].filter(Boolean).join(' ')||user.username||''};
 }
-export async function selfServiceRelease(){
+export async function selfServiceRelease(feature:'self_service'|'trials'='self_service'){
  const control=await pilotControl();
  if(!liveBillingEnabled()||control.paused||control.active?.config.selfServe!==true||control.active.providerAccountSid!==process.env.TWILIO_ACCOUNT_SID?.trim())throw new BillingError('We are preparing self-service calling for launch. Number purchases and public trials are not open yet.',409);
- return control.active;
+ await requireLaunchFeature(feature);return control.active;
 }
 export async function activateEligibleAccount(operatorId:string){
  await billingTransaction(async client=>{
@@ -33,14 +34,16 @@ export async function activateEligibleAccount(operatorId:string){
 export async function launchSummary(operatorId:string){
  const control=await pilotControl(),profile=await getBusinessProfile(operatorId);
  let identity:{email:string;name:string}|null=null,emailError='';try{identity=await verifiedSignupIdentity(operatorId);}catch(error){emailError=error instanceof BillingError?error.message:'Your sign-in identity could not be checked. Try again.';}
- const enabled=liveBillingEnabled()&&!control.paused&&control.active?.config.selfServe===true&&control.active.providerAccountSid===process.env.TWILIO_ACCOUNT_SID?.trim();
+ const gates=await launchControls();
+ const ready=liveBillingEnabled()&&!control.paused&&control.active?.config.selfServe===true&&control.active.providerAccountSid===process.env.TWILIO_ACCOUNT_SID?.trim();
+ const enabled=ready;
  const legacy=isApprovedOperator(operatorId);
  const access=legacy?null:await getOperatorAccess(operatorId);
  const accessError=access&&['rejected','suspended'].includes(access.status)?'This account needs support review before calling can be enabled.':'';
  const [requests,identities,trial]=await Promise.all([listNumberRequests(operatorId),listCallerIdentities(operatorId),trialState(operatorId)]);
  const paidRow=(await reviewDatabase().query("SELECT 1 FROM veilcall_billing_accounts WHERE operator_id=$1 AND mode='live' AND subscription_status='active' AND paid_until>now()",[operatorId])).rowCount;
  const offer=control.active;
- return {enabled,legacy,paid:!!paidRow,identity:{name:profile?.contactName||identity?.name||'',emailVerified:!!identity},profile,requests,identities,trial,emailError,accessError,verificationEnabled:enabled&&numberVerificationEnabled(),
+ return {enabled,trialEnabled:ready&&gates.trials,newNumberRequestsEnabled:gates.new_numbers,legacy,paid:!!paidRow,identity:{name:profile?.contactName||identity?.name||'',emailVerified:!!identity},profile,requests,identities,trial,emailError,accessError,verificationEnabled:ready&&gates.self_service&&numberVerificationEnabled(),
  offer:offer?{id:offer.id,monthlyCents:offer.config.monthlyCents,topups:offer.config.topups,policies:offer.config.policies,serviceReady:await policyServiceReady(operatorId,offer.id)}:null};
 }
 export async function startSelfService(operatorId:string,value:unknown){
@@ -71,7 +74,7 @@ import {parsePhoneNumberFromString} from 'libphonenumber-js';
 function normalizeCountry(phone:string){return parsePhoneNumberFromString(phone)?.country??'';}
 const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
 export async function startCreditTrial(operatorId:string,value:unknown){
- const release=await selfServiceRelease(),identity=await verifiedSignupIdentity(operatorId);
+ const release=await selfServiceRelease('trials'),identity=await verifiedSignupIdentity(operatorId);
  if(isApprovedOperator(operatorId))throw new BillingError('The free trial is for new customer accounts. Your owner calling access continues separately.',409);
  const input=value as Record<string,unknown>|null;if(!input||Object.keys(input).some(key=>!['offerId','accepted','immediate'].includes(key))||input.offerId!==release.id||input.accepted!==true||input.immediate!==true)throw new BillingError('Review the current policies and explicitly choose to start service now.');
  await activateEligibleAccount(operatorId);
@@ -80,6 +83,7 @@ export async function startCreditTrial(operatorId:string,value:unknown){
  const account=await getBillingAccount(operatorId,'live');
  await billingTransaction(async client=>{
   const wallet=await lockBillingAccount(client,account.id);if(wallet.blocked||wallet.mode!=='live')throw new BillingError('This billing account is restricted.',403);
+  await requireLaunchFeature('trials',client);
   const current=(await client.query('SELECT active_id,paused FROM veilcall_pilot_control WHERE singleton FOR SHARE')).rows[0];if(current?.paused||current?.active_id!==release.id)throw new BillingError('The offer changed. Review the new agreement.',409);
   if(!(await client.query("SELECT 1 FROM veilcall_operator_access WHERE operator_id=$1 AND status='approved' FOR SHARE",[operatorId])).rowCount)throw new BillingError('Account access is restricted.',403);
   if(!(await client.query("SELECT 1 FROM veilcall_caller_identities WHERE operator_id=$1 AND phone_number=$2 AND account_sid=$3 AND status='active' AND source='verified' FOR SHARE",[operatorId,caller.number,process.env.TWILIO_ACCOUNT_SID?.trim()])).rowCount)throw new BillingError('Verify your phone before activating credit.',409);

@@ -9,18 +9,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { requestedNumberCountries, validateNumberRequest } from "@/lib/number-validation";
 import type { NumberRequestInput } from "@/lib/number-types";
 
-export function NumberRequestForm({busy,onSubmit}:{busy:boolean;onSubmit:(input:NumberRequestInput)=>Promise<void>}) {
+export function NumberRequestForm({busy,onSubmit,newNumbersEnabled=false}:{newNumbersEnabled?:boolean;busy:boolean;onSubmit:(input:NumberRequestInput)=>Promise<void>}) {
   const [kind,setKind]=useState<"existing"|"new">("existing");
   const [label,setLabel]=useState("");const [phone,setPhone]=useState("");const [country,setCountry]=useState("GB");
   const [details,setDetails]=useState("");const [ownership,setOwnership]=useState(false);const [error,setError]=useState("");
   return <form className="number-setup-form" onSubmit={async event=>{
-    event.preventDefault();setError("");const input=validateNumberRequest({kind,label,phone,numberCountry:country,details,ownershipConfirmed:ownership});
+    event.preventDefault();setError("");if(kind==="new"&&!newNumbersEnabled){setError("New number requests are currently paused.");return;}const input=validateNumberRequest({kind,label,phone,numberCountry:country,details,ownershipConfirmed:ownership});
     if(!input){setError("Enter a label and a valid international phone number, and confirm ownership. For a new number, choose a country.");return;}
     try {await onSubmit(input);setPhone("");setLabel("");setDetails("");setOwnership(false);}catch(error){setError((error as Error).message);}
   }}>
     <div><Label htmlFor="setup-number-option">Choose your number</Label><Select value={kind} onValueChange={value=>{setKind(value as "existing"|"new");setError("");}} disabled={busy}>
       <SelectTrigger id="setup-number-option"><SelectValue/></SelectTrigger><SelectContent>
-        <SelectItem value="existing">Use my existing number</SelectItem><SelectItem value="new">Request a new business number</SelectItem>
+        <SelectItem value="existing">Use my existing number</SelectItem><SelectItem value="new" disabled={!newNumbersEnabled}>Request a new business number{!newNumbersEnabled?" (currently paused)":""}</SelectItem>
       </SelectContent></Select></div>
     <p className="number-hint">{kind==="existing" ? "After your request is approved, receive a call and enter the code shown here to prove ownership. Incoming calls stay with your current phone provider." : "We’ll help you find a suitable number, confirm eligibility and documents, and agree the monthly rental before provisioning."}</p>
     <div><Label htmlFor="setup-number-label">Number label</Label><Input id="setup-number-label" required maxLength={60} placeholder="Sales line" value={label} onChange={event=>setLabel(event.target.value)} disabled={busy}/></div>

@@ -14,6 +14,7 @@ export interface CallerIdentity {
   number: string; label: string; source: "verified" | "provisioned"; status: "active" | "revoked";
 }
 export interface NumberSetupSummary {
+  newNumberRequestsEnabled?:boolean;
   profile: BusinessProfile | null; requests: NumberRequest[]; identities: CallerIdentity[];
   legacyCallerIds: {number:string;label:string}[]; operatorApproved: boolean; admin: boolean; verificationEnabled: boolean;
 }

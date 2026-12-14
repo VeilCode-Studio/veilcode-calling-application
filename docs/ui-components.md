@@ -32,7 +32,7 @@ Keep `--background`, `--card`, `--popover`, and `--sidebar` opaque. Use `--brand
 
 ## Component sources
 
-The focused `/onboarding` signup journey reuses registry Card, Badge, Input, Label, Select, Checkbox, Button, Skeleton and Dialog. Forest progress navigation, sage credit panels and blue actions style the existing shadcn primitives. Verification codes are telephone keypad instructions, not an app OTP form. Trial/policy consent is explicit, and payment errors remain in a dismissible dialog. Advanced number administration stays in the console.
+The focused `/onboarding` signup journey reuses registry Card, Badge, Input, Label, Select, Checkbox, Button, Skeleton and Dialog. Owner launch controls use the shadcn Switch registry primitive adapted to the existing Radix package and brand tokens. Forest progress navigation, sage credit panels and blue actions style the existing shadcn primitives. Verification codes are telephone keypad instructions, not an app OTP form. Trial/policy consent is explicit, and payment errors remain in a dismissible dialog. Advanced number administration stays in the console.
 
 Component source was copied from the official [shadcn/ui new-york-v4 registry](https://github.com/shadcn-ui/ui/tree/main/apps/v4/registry/new-york-v4), with local utility aliases, brand styling, accessible mobile navigation labels, a deterministic sidebar skeleton, and a React external-store subscription for the mobile breakpoint. See `src/components/ui/LICENSE` for the upstream license.
 
