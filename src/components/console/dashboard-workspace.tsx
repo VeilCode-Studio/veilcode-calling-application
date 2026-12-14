@@ -1,26 +1,31 @@
 "use client";
-import {ServiceAttention} from "@/components/console/service-attention";
-import {statusPillVariant} from '@/lib/status-pill';
+import {useEffect,useId,useState} from 'react';
+import {useUser} from '@clerk/nextjs';
+import Link from 'next/link';
+import {ArrowDown,ArrowRight,ArrowUp,AudioLines,CalendarCheck2,CalendarClock,CalendarDays,ChartNoAxesColumnIncreasing,Check,Clock3,Phone,PhoneIncoming,PhoneOutgoing,RefreshCw,Users,X,Zap} from 'lucide-react';
+import {Bar,BarChart,CartesianGrid,XAxis,YAxis} from 'recharts';
+import {ServiceAttention} from '@/components/console/service-attention';
+import {Button} from '@/components/ui/button';
 import {Badge} from '@/components/ui/badge';
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { ArrowUpRight, CalendarClock, Headphones, Phone, RefreshCw, Star, Users } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {WorkspaceSkeleton} from "@/components/console/workspace-skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { dashboardRanges, type DashboardRange, type OutreachDashboard } from "@/lib/dashboard-types";
-import { followUpsChanged } from "@/lib/reminder-events";
-import {Progress} from '@/components/ui/progress';
+import {Card,CardContent,CardHeader,CardTitle} from '@/components/ui/card';
+import {Label} from '@/components/ui/label';
+import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/components/ui/select';
+import {Tabs,TabsList,TabsTrigger,TabsContent} from '@/components/ui/tabs';
+import {ChartContainer,ChartTooltip,ChartTooltipContent} from '@/components/ui/chart';
+import {WorkspaceSkeleton} from '@/components/console/workspace-skeleton';
+import {dashboardRanges,type DashboardRange,type OutreachDashboard} from '@/lib/dashboard-types';
+import {followUpsChanged} from '@/lib/reminder-events';
+import './dashboard-workspace.css';
 
 export function DashboardWorkspace({configured,admin=false}:{configured:boolean;admin?:boolean}) {
-  const [range,setRange]=useState<DashboardRange>("today");
-  const [data,setData]=useState<OutreachDashboard | null>(null);
-  const [loading,setLoading]=useState(configured);
-  const [error,setError]=useState("");
-  const [revision,setRevision]=useState(0);
+  const {user}=useUser();
+  const [range,setRange]=useState<DashboardRange>('today');
+  const [data,setData]=useState<OutreachDashboard|null>(null);
+  const [loading,setLoading]=useState(configured),[error,setError]=useState(''),[revision,setRevision]=useState(0);
+  const [chartMode,setChartMode]=useState('calls');
+  const gradientId=useId().replaceAll(':','');
+  const hour=data?Number(new Intl.DateTimeFormat('en',{hour:'numeric',hourCycle:'h23',timeZone:data.timezone}).format(new Date(data.generatedAt))):null;
+  const greeting=hour===null?'Hello':hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
   useEffect(()=>{
     if (!configured) return;
     const controller=new AbortController();
@@ -45,47 +50,31 @@ export function DashboardWorkspace({configured,admin=false}:{configured:boolean;
   },[configured]);
   function reload(){setLoading(true);setError("");setRevision((value)=>value+1);}
   const count=(value:number)=>value.toLocaleString();
-  const formatDate=(value:string)=>new Date(value).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short",timeZone:data?.timezone});
-  const metrics=data ? [
-    {label:"Calls made",value:count(data.calls),detail:`${count(data.connected)} connected`,icon:Phone},
-    {label:"Connection rate",value:data.finished ? `${Math.round(data.connected/data.finished*100)}%` : "—",detail:data.finished ? `${count(data.connected)} of ${count(data.finished)} finished calls` : "No finished calls in this period",icon:Headphones},
-    {label:"Interested prospects",value:count(data.interested),detail:"Latest classified conversation per number",icon:Users},
-    {label:"Callbacks due today",value:count(data.dueToday),detail:`${count(data.overdue)} overdue across all dates`,icon:CalendarClock},
-    {label:"Average call quality",value:data.averageRating===null ? "—" : `${data.averageRating.toFixed(1)} / 5`,detail:data.rated ? `${count(data.rated)} rated call${data.rated===1 ? "" : "s"}` : "No quality ratings in this period",icon:Star},
-  ] : [];
-  return <div className="dashboard-page contacts-page shell">
-    <div className="history-title dashboard-title"><div><p className="dialer-eyebrow"><span className="dialer-blink"/> VEILCALL / OUTREACH OVERVIEW</p><h1>Workspace overview</h1><p>Your activity, your callbacks, and a clear place to start.</p></div><Button asChild><Link href="/console"><Phone aria-hidden="true"/> Make a call <ArrowUpRight aria-hidden="true"/></Link></Button></div>
-    {admin&&<ServiceAttention/>}
-    <div className="dashboard-toolbar"><div><Label htmlFor="dashboard-range">Activity period</Label><Select disabled={!configured || loading} value={range} onValueChange={value=>{setRange(value as DashboardRange);setData(null);setLoading(true);setError("");}}>
-      <SelectTrigger id="dashboard-range"><SelectValue/></SelectTrigger><SelectContent>{dashboardRanges.map((item)=><SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
-    </Select></div><div className="dashboard-updated"><span>{data ? `Updated ${new Date(data.generatedAt).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit",timeZone:data.timezone})}` : ""}</span><Button variant="ghost" size="sm" onClick={reload} disabled={!configured || loading}><RefreshCw size={15} aria-hidden="true"/>{loading ? "Refreshing…" : "Refresh"}</Button></div></div>
-    <p role="status" aria-live="polite" className="sr-only">{loading ? "Loading dashboard." : data ? "Dashboard updated." : ""}</p>
-    {!configured && <div className="history-empty"><h2>Your overview is almost ready.</h2><p>Dashboard storage is not connected yet. You can continue calling from the dialer.</p></div>}
-    {error && <div className="review-message" role="alert">{error}<Button variant="outline" size="sm" disabled={loading} onClick={reload}>Retry</Button></div>}
-    {configured && loading && !data && <WorkspaceSkeleton variant="dashboard" label="Loading dashboard"/>}
-    {data && <>
-      <div className="dashboard-focus" data-attention={data.overdue>0}><div className="dashboard-focus-symbol"><CalendarClock size={28} aria-hidden="true"/></div><div><p className="dashboard-overline">TODAY?S PRIORITIES</p><h2>{data.overdue>0?`${count(data.overdue)} overdue callback${data.overdue===1?' needs':'s need'} attention`:data.dueToday>0?`${count(data.dueToday)} callback${data.dueToday===1?'':'s'} on your agenda`:'A clear agenda. Room for your next call.'}</h2><p>{data.overdue>0?'Follow up with the people waiting to hear from you.':data.dueToday>0?'Your scheduled conversations are ready in Follow-ups.':'Keep conversations moving with your contacts and call history.'}</p></div><Button asChild variant="outline"><Link href={data.overdue>0||data.dueToday>0?'/console/followups':'/console'}>{data.overdue>0||data.dueToday>0?'Review follow-ups':'Open dialer'}<ArrowUpRight size={16} aria-hidden="true"/></Link></Button></div>
-      <div className="dashboard-metrics">{metrics.map(({label,value,detail,icon:Icon},index)=><Card className="dashboard-metric" data-tone={['blue','teal','violet','amber','rose'][index]} key={label}><CardHeader><CardTitle>{label}</CardTitle><span className="dashboard-metric-icon"><Icon size={20} aria-hidden="true"/></span></CardHeader><CardContent><strong>{value}</strong><p>{detail}</p></CardContent></Card>)}</div>
-      <p className="dashboard-period-note">Activity uses {data.timezone} calendar days. Callback counts always show today and include any overdue callbacks from today.</p>
-      <div className="dashboard-panels">
-        <Card className="dashboard-panel"><CardHeader><div><p className="dashboard-overline">YOUR NEXT CONVERSATIONS</p><CardTitle>Callbacks needing attention</CardTitle></div><Button asChild variant="ghost" size="sm"><Link href="/console/followups">View all <ArrowUpRight size={15}/></Link></Button></CardHeader><CardContent>
-          {data.callbacks.length===0 ? <div className="dashboard-empty"><CalendarClock size={24} aria-hidden="true"/><h3>You’re clear for today.</h3><p>No open callbacks are due today or overdue. Set a callback from a call’s outcome in call history.</p></div>
-          : <ul className="dashboard-callbacks">{data.callbacks.map((item)=><li key={item.callSid}><div><strong>{item.name || item.phone}</strong><p>{formatDate(item.callbackAt)} <Badge variant={Date.parse(item.callbackAt)<Date.parse(data.generatedAt)?'warning':'secondary'}>{Date.parse(item.callbackAt)<Date.parse(data.generatedAt) ? "Overdue" : "Today"}</Badge></p>{item.note && <p className="dashboard-callback-note" title={item.note}>{item.note}</p>}</div><Button asChild variant="outline" size="sm"><Link href={`/console?callback=${item.callSid}`} aria-label={`Open callback to ${item.name || item.phone} in dialer`}><Phone size={14} aria-hidden="true"/> Dial</Link></Button></li>)}</ul>}
-        </CardContent></Card>
-        <Card className="dashboard-panel dashboard-shortcuts"><CardHeader><p className="dashboard-overline">PICK UP WHERE YOU LEFT OFF</p><CardTitle>Your workspace</CardTitle></CardHeader><CardContent>
-          <div className="dashboard-performance"><div><span>Connected calls</span><strong>{count(data.connected)} <small>/ {count(data.finished)} finished</small></strong></div><Progress aria-label="Percentage of finished calls that connected" value={data.finished?data.connected/data.finished*100:0}/><p>{data.finished?'Connection rate for the selected activity period.':'No finished calls in this period yet.'}</p></div>
-          <Button asChild variant="outline"><Link href="/console/history"><Headphones aria-hidden="true"/><span>Review calls &amp; recordings</span><ArrowUpRight aria-hidden="true"/></Link></Button>
-          <Button asChild variant="outline"><Link href="/console/contacts"><Users aria-hidden="true"/><span>Open contacts</span><ArrowUpRight aria-hidden="true"/></Link></Button>
-          <Button asChild variant="outline"><Link href="/console/followups"><CalendarClock aria-hidden="true"/><span>Manage follow-ups</span><ArrowUpRight aria-hidden="true"/></Link></Button>
-        </CardContent></Card>
-      </div>
-      <Card className="dashboard-panel dashboard-recent"><CardHeader><div><p className="dashboard-overline">RECENT ACTIVITY</p><CardTitle>Your latest calls</CardTitle></div><Button asChild variant="ghost" size="sm"><Link href="/console/history">Call history <ArrowUpRight size={15}/></Link></Button></CardHeader><CardContent>
-        {data.recent.length===0 ? <div className="dashboard-empty"><Phone size={24} aria-hidden="true"/><h3>No calls in this period.</h3><p>Choose a longer activity period or start your next conversation from the dialer.</p></div>
-        : <Table><TableHeader><TableRow><TableHead>Contact</TableHead><TableHead>When</TableHead><TableHead>Call status</TableHead><TableHead>Duration</TableHead><TableHead className="text-right">Review</TableHead></TableRow></TableHeader><TableBody>{data.recent.map((call)=><TableRow key={call.callSid}>
-          <TableCell><div className="contact-person"><strong>{call.name || call.phone || "Unknown recipient"}</strong><span>{call.name ? call.phone : call.country || "—"}</span></div></TableCell><TableCell><time dateTime={call.startedAt}>{formatDate(call.startedAt)}</time></TableCell><TableCell><Badge variant={statusPillVariant(call.status)} className={`review-status review-status-${call.status}`}>{call.status.replaceAll("-"," ")}</Badge></TableCell><TableCell>{Math.floor(call.duration/60)}:{String(call.duration%60).padStart(2,"0")}</TableCell><TableCell><Button asChild variant="ghost" size="sm"><Link href={`/console/history?call=${call.callSid}`} aria-label={`Review call to ${call.name || call.phone}`}>{call.hasAudio ? <><Headphones size={14} aria-hidden="true"/> Listen</> : "Review"}<ArrowUpRight size={14} aria-hidden="true"/></Link></Button></TableCell>
-        </TableRow>)}</TableBody></Table>}
-      </CardContent></Card>
-      <p className="history-footnote">Only your operator account’s saved calls, outcomes, callbacks, and ratings appear here. Use Sync recent calls in call history to bring in missing Twilio activity.</p>
-    </>}
+  const formatDate=(value:string)=>new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short',timeZone:data?.timezone});
+  const duration=(seconds:number|null)=>seconds===null?'--':`${Math.floor(seconds/60)}m ${seconds%60}s`;
+  const metrics=data?[
+    {label:'Total calls',value:count(data.calls),current:data.calls,previous:data.previous.calls,icon:Phone,tone:'green'},
+    {label:'Completed',value:count(data.connected),current:data.connected,previous:data.previous.connected,icon:Check,tone:'green'},
+    {label:'Failed',value:count(data.failed),current:data.failed,previous:data.previous.failed,icon:X,tone:'red',lowerBetter:true},
+    {label:'Interested prospects',value:count(data.interested),current:data.interested,previous:null,icon:Users,tone:'violet'},
+    {label:'Avg. duration',value:duration(data.averageDuration),current:data.averageDuration??0,previous:data.previous.averageDuration,icon:Clock3,tone:'blue'},
+  ]:[];
+  return <div className="dashboard-page dashboard-redesign shell">
+    <header className="overview-heading"><svg className="overview-wave" viewBox="0 0 900 180" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id={`${gradientId}-wave`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#6be59a" stopOpacity=".42"/><stop offset="1" stopColor="#d5f8df" stopOpacity=".08"/></linearGradient></defs><path d="M0 175C160 170 230 110 335 45S500 85 575 100 710 10 900 65V180H0Z" fill={`url(#${gradientId}-wave)`}/><path d="M120 180C300 170 390 180 550 90S760 45 900 130V180Z" fill={`url(#${gradientId}-wave)`}/></svg><div><h1>{greeting}{user?.firstName?`, ${user.firstName}`:''} <span className="overview-wave-hello" aria-hidden="true">{"\uD83D\uDC4B"}</span></h1><p>Here&apos;s what&apos;s happening with your calls {range==='today'?'today':'this period'}.</p></div><div className="overview-date-control"><Label htmlFor="dashboard-range" className="sr-only">Activity period</Label><CalendarDays size={17}/><Select disabled={!configured||loading} value={range} onValueChange={value=>{setRange(value as DashboardRange);setData(null);setLoading(true);setError('');}}><SelectTrigger id="dashboard-range"><SelectValue/></SelectTrigger><SelectContent>{dashboardRanges.map(item=><SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select>{data&&range==='today'&&<span>{new Date(data.generatedAt).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric',timeZone:data.timezone})}</span>}<Button variant="ghost" size="icon-sm" aria-label="Refresh dashboard" disabled={!configured||loading} onClick={reload}><RefreshCw size={14} className={loading?'animate-spin':''}/></Button></div></header>
+    <p role="status" aria-live="polite" className="sr-only">{loading?'Loading dashboard.':data?'Dashboard updated.':''}</p>
+    {!configured&&<Card><CardContent className="overview-unavailable"><h2>Your overview is almost ready.</h2><p>Dashboard storage is not connected. You can continue calling from the dialer.</p><Button asChild><Link href="/console">Open dialer</Link></Button></CardContent></Card>}
+    {error&&<div className="review-message" role="alert">{error}<Button variant="outline" size="sm" disabled={loading} onClick={reload}>Retry</Button></div>}
+    {configured&&loading&&!data&&<WorkspaceSkeleton variant="dashboard" label="Loading dashboard"/>}
+    {data&&<><section className="overview-metrics" aria-label="Call statistics">{metrics.map(metric=>{const change=metric.previous===null?null:metric.previous===0?null:Math.round((metric.current-metric.previous)/metric.previous*100),favorable=change!==null&&(metric.lowerBetter?change<0:change>0);return <Card className="overview-metric" data-tone={metric.tone} key={metric.label}><CardContent><span className="overview-metric-icon"><metric.icon size={25}/></span><div><strong>{metric.value}</strong><h2>{metric.label}</h2></div><div className="overview-metric-comparison">{change!==null?<Badge variant={change===0?'neutral':favorable?'success':'destructive'} title="Compared with the previous calendar period">{change>0?<ArrowUp size={12}/>:change<0?<ArrowDown size={12}/>:null}{change>0?'+':''}{change}%</Badge>:<Badge variant="neutral">{metric.label==='Interested prospects'?'Classified prospects':metric.previous===0&&metric.current>0?'New activity':'No earlier data'}</Badge>}</div></CardContent></Card>;})}</section></>}
+    <div id="dashboard-incoming-slot" className="overview-incoming-slot"/>
+    {data&&<><div className="overview-main-grid" data-owner={admin}>
+      <Card className="overview-activity"><Tabs value={chartMode} onValueChange={setChartMode}><CardHeader><CardTitle><ChartNoAxesColumnIncreasing/>Call activity</CardTitle><TabsList aria-label="Activity chart metric"><TabsTrigger value="calls">Calls</TabsTrigger><TabsTrigger value="completed">Completed</TabsTrigger><TabsTrigger value="failed">Failed</TabsTrigger></TabsList></CardHeader><CardContent><TabsContent value={chartMode}><ChartContainer className="overview-chart" config={{calls:{label:'Calls',color:'#099246'},completed:{label:'Completed',color:'#099246'},failed:{label:'Failed',color:'#e14a56'}}}><BarChart accessibilityLayer data={data.activity} margin={{left:-20,right:5,top:12,bottom:0}}><defs><linearGradient id={`${gradientId}-bar`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={chartMode==='failed'?'#df4354':'#009447'}/><stop offset="1" stopColor={chartMode==='failed'?'#ffd9df':'#9fe9b1'}/></linearGradient></defs><CartesianGrid vertical={false} strokeDasharray="3 3"/><XAxis dataKey="label" tickLine={false} axisLine={false} minTickGap={16} tickMargin={10}/><YAxis allowDecimals={false} tickLine={false} axisLine={false} domain={[0,'auto']}/><ChartTooltip cursor={{fill:'#eaf6ee'}} content={<ChartTooltipContent/>}/><Bar dataKey={chartMode} fill={`url(#${gradientId}-bar)`} radius={[5,5,0,0]} maxBarSize={40} isAnimationActive={false}/></BarChart></ChartContainer></TabsContent>{data.calls===0&&<p className="overview-chart-note">No calls in this period yet. Your activity will appear here after your first call.</p>}</CardContent></Tabs></Card>
+      {admin&&<ServiceAttention compact/>}
+    </div>
+    <div className="overview-bottom-grid">
+      <Card className="overview-recent"><CardHeader><CardTitle><Phone/>Recent calls</CardTitle><Button asChild variant="link" size="sm"><Link href="/console/history">View all<ArrowRight size={14}/></Link></Button></CardHeader><CardContent>{data.recent.length===0?<div className="overview-empty"><Phone size={30}/><h3>No calls in this period.</h3><p>Open the dialer to start a conversation.</p><Button asChild variant="outline"><Link href="/console">Open dialer</Link></Button></div>:<ul>{data.recent.slice(0,3).map(call=><li key={call.callSid}><Link href={`/console/history?call=${call.callSid}`} className="overview-recent-call"><span className={`overview-peer ${call.name?'overview-peer-named':''}`}>{call.name?call.name.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join(''):call.direction==='inbound'?<PhoneIncoming size={22}/>:<PhoneOutgoing size={22}/>}</span><span className="overview-recent-identity"><strong>{call.name||call.phone||'Unknown caller'}</strong><span>{call.direction==='inbound'?'Incoming':'Outgoing'}<span aria-hidden="true"> / </span><span data-status={call.status}>{call.status.replaceAll('-',' ')}</span></span></span><span className="overview-recent-time"><time dateTime={call.startedAt} title={formatDate(call.startedAt)}>{new Date(call.startedAt).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',timeZone:data.timezone})}</time><span><Clock3 size={12}/>{Math.floor(call.duration/60)}:{String(call.duration%60).padStart(2,'0')}</span></span><ArrowRight size={13}/></Link></li>)}</ul>}</CardContent></Card>
+      <Card className="overview-callbacks"><CardHeader><CardTitle><CalendarClock/>Callbacks due today</CardTitle><Button asChild variant="link" size="sm"><Link href="/console/followups">View all<ArrowRight size={14}/></Link></Button></CardHeader><CardContent>{data.callbacks.length===0?<div className="overview-empty"><CalendarCheck2 size={50}/><h3>You&apos;re all clear for today!</h3><p>No open callbacks are due today or overdue.</p><Button asChild variant="outline"><Link href="/console/history">Set a callback<ArrowRight size={14}/></Link></Button></div>:<ul className="overview-callback-list">{data.callbacks.slice(0,3).map(item=><li key={item.callSid}><div><strong>{item.name||item.phone}</strong><span>{formatDate(item.callbackAt)}</span><Badge variant={Date.parse(item.callbackAt)<Date.parse(data.generatedAt)?'warning':'info'}>{Date.parse(item.callbackAt)<Date.parse(data.generatedAt)?'Overdue':'Today'}</Badge>{item.note&&<p title={item.note}>{item.note}</p>}</div><Button asChild variant="outline" size="icon-sm"><Link href={`/console?callback=${item.callSid}`} aria-label={`Open callback to ${item.name||item.phone}`}><Phone size={15}/></Link></Button></li>)}</ul>}</CardContent></Card>
+      <Card className="overview-quick-actions"><CardHeader><CardTitle><Zap/>Quick actions</CardTitle></CardHeader><CardContent>{[{label:'Open dialer',detail:'Make outgoing calls',href:'/console',icon:Phone,tone:'green'},{label:'Manage contacts',detail:'Add or update contacts',href:'/console/contacts',icon:Users,tone:'violet'},{label:'Review recordings',detail:'Listen and take notes',href:'/console/history',icon:AudioLines,tone:'blue'},{label:'Manage follow-ups',detail:'View and schedule callbacks',href:'/console/followups',icon:CalendarClock,tone:'amber'}].map(action=><Button asChild variant="ghost" key={action.href} data-tone={action.tone}><Link href={action.href}><span><action.icon size={22}/></span><span><strong>{action.label}</strong><small>{action.detail}</small></span></Link></Button>)}</CardContent></Card>
+    </div><p className="overview-footnote">Activity uses {data.timezone} calendar days; changes compare with the previous calendar period. Failed calls include busy, unanswered and canceled attempts. Callback reminders include overdue calls across all dates. Updated {new Date(data.generatedAt).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit',timeZone:data.timezone})}.</p></>}
   </div>;
 }
