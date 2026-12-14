@@ -21,7 +21,7 @@ export async function requirePilotCustomer(operatorId:string):Promise<PilotRelea
   if(!await operatorHasAccess(operatorId))throw new BillingError('Your account must be approved first.',403);
   const release=await requirePilotRelease();
   const callers=await operatorCallerIds(operatorId);
-  if(!callers.some(caller=>Object.keys(release.config.rates[caller.number]??{}).length))throw new BillingError('An approved calling number and a published UK/Australia rate are required before payment.',409);
+  if(!callers.some(caller=>release.config.selfServe||Object.keys(release.config.rates[caller.number]??{}).length))throw new BillingError('An approved calling number and a published UK/Australia rate are required before payment.',409);
   return release;
 }
 export async function pilotAdminView():Promise<PilotAdminView>{

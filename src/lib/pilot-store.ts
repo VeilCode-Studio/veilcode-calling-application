@@ -43,7 +43,7 @@ export async function policiesAccepted(operatorId:string,offerId:string):Promise
 }
 export async function policyServiceReady(operatorId:string,offerId:string):Promise<boolean>{
   return Boolean((await reviewDatabase().query(`SELECT 1 FROM veilcall_policy_acceptances WHERE operator_id=$1 AND offer_id=$2
-    AND (immediate_service_requested OR accepted_at<=now()-interval '14 days')`,[operatorId,offerId])).rowCount);
+    AND (immediate_service_requested OR accepted_at<=now()-interval '14 days' OR EXISTS(SELECT 1 FROM veilcall_service_start_requests s WHERE s.operator_id=$1 AND s.offer_id=$2))`,[operatorId,offerId])).rowCount);
 }
 export async function publiclyReleasedOffer(id:string):Promise<PilotRelease|null>{
   return (await reviewDatabase().query<PilotRelease>(`SELECT o.id,o.config,o.created_at::text AS "createdAt",o.provider_account_sid AS "providerAccountSid",o.policy_snapshot AS "policySnapshot" FROM veilcall_pilot_offers o

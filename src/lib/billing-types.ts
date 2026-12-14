@@ -16,11 +16,13 @@ export interface BillingOrder {
 }
 export interface BillingRate {route:string; rateMicro:number; feeMicro:number; mode:BillingMode}
 export interface CallReservation extends BillingRate {
+  funding?:'paid'|'trial';
   direction?:'inbound'|'outbound';
     id:string; accountId:string; operatorId:string; to:string; from:string; heldMicro:number;
   maxSeconds:number; status:string; callSid:string|null; expiresAt:string;
 }
 export interface BillingSummary {
+  trial?:import('@/lib/trial-credit').TrialState|null;
   checkoutReadiness?:{eligible:boolean;checks:{key:string;label:string;ready:boolean;detail:string}[]}|null;
   mode:BillingMode; enabled:boolean; legacy:boolean; admin:boolean; approved:boolean;
   account:Pick<BillingAccount,"subscriptionStatus"|"paidUntil"|"balanceMicro"|"heldMicro"|"blocked">;

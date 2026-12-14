@@ -14,7 +14,7 @@ export const accountFields=`id,operator_id AS "operatorId",mode,stripe_customer_
   held_micro::float8 AS "heldMicro",blocked`;
 const orderFields=`id,account_id AS "accountId",kind,amount_cents AS "amountCents",price_id AS "priceId",status,
   checkout_id AS "checkoutId",checkout_url AS "checkoutUrl",payment_intent_id AS "paymentIntentId",offer_id AS "offerId"`;
-export const reservationFields=`r.id,r.account_id AS "accountId",a.operator_id AS "operatorId",a.mode,r.direction,r.to_number AS "to",r.from_number AS "from",r.route,
+export const reservationFields=`r.id,r.account_id AS "accountId",a.operator_id AS "operatorId",a.mode,r.direction,r.funding,r.to_number AS "to",r.from_number AS "from",r.route,
   r.rate_micro AS "rateMicro",r.fee_micro AS "feeMicro",r.held_micro AS "heldMicro",r.max_seconds AS "maxSeconds",r.status,
   r.call_sid AS "callSid",r.expires_at::text AS "expiresAt"`;
 
@@ -94,9 +94,11 @@ export async function freezeCheckoutParameters<T extends object>(orderId:string,
     WHERE id=$1 RETURNING checkout_params AS params`,[orderId,JSON.stringify(params)])).rows[0].params;
 }
 export async function expireUnusedReservations(client:PoolClient,accountId:string) {
-  const released=await client.query<{heldMicro:number}>(`UPDATE veilcall_call_reservations SET status='released',settled_at=now()
-    WHERE account_id=$1 AND status='reserved' AND expires_at<=now() RETURNING held_micro AS "heldMicro"`,[accountId]);
-  const amount=released.rows.reduce((sum,row)=>sum+row.heldMicro,0);
+  const released=await client.query<{heldMicro:number;funding:string}>(`UPDATE veilcall_call_reservations SET status='released',settled_at=now()
+    WHERE account_id=$1 AND status='reserved' AND expires_at<=now() RETURNING held_micro AS "heldMicro",funding`,[accountId]);
+  const amount=released.rows.filter(row=>row.funding!=='trial').reduce((sum,row)=>sum+row.heldMicro,0);
+  const trialAmount=released.rows.filter(row=>row.funding==='trial').reduce((sum,row)=>sum+row.heldMicro,0);
+  if(trialAmount)await client.query('UPDATE veilcall_trial_grants SET held_micro=held_micro-$2 WHERE account_id=$1',[accountId,trialAmount]);
   if(amount)await client.query("UPDATE veilcall_billing_accounts SET held_micro=held_micro-$2,updated_at=now() WHERE id=$1",[accountId,amount]);
 }
 export async function reserveBillingCall(operatorId:string,mode:BillingMode,to:string,from:string,rate:BillingRate):Promise<CallReservation> {
@@ -165,9 +167,16 @@ export async function settleBillingReservation(id:string,callSid:string,seconds:
       await client.query(`UPDATE veilcall_calls SET status=$3,duration_seconds=$4,updated_at=now() WHERE call_sid=$1 AND operator_id=$2`,[callSid,reservation.operatorId,evidence.child.status,seconds]);
       }
     }
-    await appendBillingEntry(client,reservation.accountId,`call:${id}`,"usage",-charge,`${reservation.route} · ${seconds}s${reservation.mode==="test" ? " · simulation" : ""}`);
-    await client.query(`UPDATE veilcall_billing_accounts SET held_micro=held_micro-$2,blocked=blocked OR $3,updated_at=now() WHERE id=$1`,
-      [reservation.accountId,reservation.heldMicro,rawCharge>reservation.heldMicro]);
+    if(reservation.funding==='trial'){
+      if(reservation.mode!=='live'||reservation.direction==='inbound')throw new BillingError('Invalid trial reservation.',403);
+      const changed=await client.query(`UPDATE veilcall_trial_grants SET held_micro=held_micro-$2,used_micro=used_micro+$3 WHERE account_id=$1 AND held_micro>=$2 RETURNING account_id`,[reservation.accountId,reservation.heldMicro,charge]);
+      if(!changed.rowCount)throw new BillingError('Trial settlement needs review.',409);
+      await client.query('INSERT INTO veilcall_trial_usage(reservation_id,account_id,charge_micro) VALUES($1,$2,$3)',[id,reservation.accountId,charge]);
+      if(rawCharge>reservation.heldMicro)await client.query('UPDATE veilcall_billing_accounts SET blocked=true WHERE id=$1',[reservation.accountId]);
+    }else{
+      await appendBillingEntry(client,reservation.accountId,`call:${id}`,"usage",-charge,`${reservation.route} / ${seconds}s${reservation.mode==="test"?" / simulation":""}`);
+      await client.query(`UPDATE veilcall_billing_accounts SET held_micro=held_micro-$2,blocked=blocked OR $3,updated_at=now() WHERE id=$1`,[reservation.accountId,reservation.heldMicro,rawCharge>reservation.heldMicro]);
+    }
     await client.query(`UPDATE veilcall_call_reservations SET status='settled',duration_seconds=$2,charge_micro=$3,child_sid=$4,provider_cost=$5::jsonb,settled_at=now()
       WHERE id=$1`,[id,seconds,charge,childSid,JSON.stringify(providerCost)]);
   });

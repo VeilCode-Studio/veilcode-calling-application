@@ -1,3 +1,6 @@
+import {trialFunds,assertCallFunding} from '@/lib/trial-credit';
+import {standardCallingPrice} from '@/lib/self-service-values';
+import {quotedSelfServicePrice} from '@/lib/voice-price-guard';
 import {assertCanCall} from '@/lib/do-not-call-store';
 import 'server-only';
 import {randomUUID} from 'node:crypto';
@@ -15,8 +18,8 @@ import {draftRoutes,type DraftRoute} from '@/lib/rate-draft-types';
 import {validateCallingDestination} from '@/lib/destination';
 import {assertVoicePriceCovered} from '@/lib/voice-price-guard';
 
-export interface LiveQuote extends PrepaidQuote {offerId:string;availableMicro:number}
-const fields=`q.id,q.to_number AS "to",q.from_number AS "from",q.route,q.rate_micro AS "rateMicro",q.fee_micro AS "feeMicro",
+export interface LiveQuote extends PrepaidQuote {funding?:'paid'|'trial';offerId:string;availableMicro:number}
+const fields=`q.funding,q.id,q.to_number AS "to",q.from_number AS "from",q.route,q.rate_micro AS "rateMicro",q.fee_micro AS "feeMicro",
   q.max_seconds AS "maxSeconds",q.held_micro AS "heldMicro",q.expires_at::text AS "expiresAt",q.offer_id AS "offerId"`;
 export function liveRoute(to:string,from:string):DraftRoute {
   const destination=parsePhoneNumberFromString(to),origin=parsePhoneNumberFromString(from);
@@ -38,31 +41,32 @@ export async function assertLiveAdmission(client:PoolClient,operatorId:string,fr
     AND status='active' AND account_sid=$3 FOR SHARE`,[operatorId,from,process.env.TWILIO_ACCOUNT_SID?.trim()]);
   if(!caller.rowCount)throw new BillingError('This calling number is no longer assigned to you.',403);
   const accepted=await client.query(`SELECT 1 FROM veilcall_policy_acceptances WHERE operator_id=$1 AND offer_id=$2
-    AND (immediate_service_requested OR accepted_at<=now()-interval '14 days')`,[operatorId,current.id]);
+    AND (immediate_service_requested OR accepted_at<=now()-interval '14 days' OR EXISTS(SELECT 1 FROM veilcall_service_start_requests s WHERE s.operator_id=$1 AND s.offer_id=$2))`,[operatorId,current.id]);
   if(!accepted.rowCount)throw new BillingError('Review the service policies in Billing & credit. Without an immediate-start request, service begins after the 14-day waiting period.',402);
   return current;
 }
-function requireFunded(account:BillingAccount):void {
-  if(account.mode!=='live'||account.blocked||account.subscriptionStatus!=='active'||!account.paidUntil||Date.parse(account.paidUntil)<=Date.now())throw new BillingError('An active paid subscription and unpaused live account are required.',402);
-}
-async function spendable(client:PoolClient,account:BillingAccount):Promise<number>{
+async function spendable(client:PoolClient,account:BillingAccount,available=account.balanceMicro-account.heldMicro):Promise<number>{
   const result=await client.query(`SELECT COALESCE(SUM(charge_micro),0)::float8 AS spent FROM veilcall_call_reservations
     WHERE account_id=$1 AND status='settled' AND created_at>=date_trunc('day',now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`,[account.id]);
-  return Math.max(0,Math.min(account.balanceMicro-account.heldMicro,10_000_000-Number(result.rows[0].spent)));
+  return Math.max(0,Math.min(available,10_000_000-Number(result.rows[0].spent)));
 }
 export async function createLiveQuote(operatorId:string,to:string,from:string):Promise<LiveQuote>{
   const route=liveRoute(to,from),account=await getBillingAccount(operatorId,'live');
   return billingTransaction(async client=>{
     await lockBillingAccount(client,account.id);await expireUnusedReservations(client,account.id);
-    const current=await lockBillingAccount(client,account.id);requireFunded(current);
+    const current=await lockBillingAccount(client,account.id);
     await assertCanCall(operatorId,to,client);
-    const release=await assertLiveAdmission(client,operatorId,from),price=release.config.rates[from]?.[route];
+    const release=await assertLiveAdmission(client,operatorId,from);let price=standardCallingPrice(release.config,from,route);
     if(!price)throw new BillingError('There is no approved price for this calling number and destination route.',409);
-    const rate:BillingRate={...price,route,mode:'live'},availableMicro=await spendable(client,current),amounts=reservationAmounts(availableMicro,rate);
-    await assertVoicePriceCovered(to,from,price);
-    const quote=(await client.query<LiveQuote>(`INSERT INTO veilcall_prepaid_quotes AS q(id,account_id,to_number,from_number,route,rate_micro,fee_micro,max_seconds,held_micro,expires_at,offer_id)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,now()+interval '45 seconds',$10) RETURNING ${fields}`,
-    [randomUUID(),account.id,to,from,route,price.rateMicro,price.feeMicro,amounts.maxSeconds,amounts.heldMicro,release.id])).rows[0];
+    if(release.config.selfServe&&!release.config.rates[from]?.[route])price=await quotedSelfServicePrice(to,from,price);else await assertVoicePriceCovered(to,from,price);
+    const trial=release.config.selfServe?await trialFunds(client,account.id):null;
+    const funding=trial?.valid&&trial.availableMicro>=price.rateMicro+price.feeMicro?'trial':'paid';
+    await assertCallFunding(client,current,funding);
+    const rate:BillingRate={...price,route,mode:'live'},availableMicro=funding==='trial'?await spendable(client,current,trial!.availableMicro):await spendable(client,current),amounts=reservationAmounts(availableMicro,rate);
+    if(funding==='trial'){amounts.maxSeconds=Math.min(180,amounts.maxSeconds);amounts.heldMicro=price.feeMicro+amounts.maxSeconds/60*price.rateMicro;}
+    const quote=(await client.query<LiveQuote>(`INSERT INTO veilcall_prepaid_quotes AS q(id,account_id,to_number,from_number,route,rate_micro,fee_micro,max_seconds,held_micro,expires_at,offer_id,funding)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,LEAST(now()+interval '45 seconds',COALESCE($12::timestamptz,now()+interval '45 seconds')),$10,$11) RETURNING ${fields}`,
+    [randomUUID(),account.id,to,from,route,price.rateMicro,price.feeMicro,amounts.maxSeconds,amounts.heldMicro,release.id,funding,funding==='trial'?trial!.expiresAt:null])).rows[0];
     return {...quote,availableMicro};
   });
 }
@@ -71,23 +75,25 @@ export async function reserveLiveQuote(operatorId:string,id:string,to:string,fro
   const account=await getBillingAccount(operatorId,'live');
   return billingTransaction(async client=>{
     await lockBillingAccount(client,account.id);await expireUnusedReservations(client,account.id);
-    const current=await lockBillingAccount(client,account.id);requireFunded(current);
+    const current=await lockBillingAccount(client,account.id);
     const quote=(await client.query<LiveQuote&{valid:boolean}>(`SELECT ${fields},q.expires_at>now() AS valid FROM veilcall_prepaid_quotes q
       WHERE q.id=$1 AND q.account_id=$2 FOR UPDATE`,[id,account.id])).rows[0];
     if(!quote||quote.to!==to||quote.from!==from||!quote.valid||!quote.offerId)throw new BillingError('This quote expired or does not match your call. Preview a new rate.',409);
     await assertCanCall(operatorId,to,client);
-    const release=await assertLiveAdmission(client,operatorId,from,quote.offerId),price=release.config.rates[from]?.[liveRoute(to,from)];
-    if(!price||quote.rateMicro!==price.rateMicro||quote.feeMicro!==price.feeMicro)throw new BillingError('The rate changed. Preview it again.',409);
+    const release=await assertLiveAdmission(client,operatorId,from,quote.offerId),price=standardCallingPrice(release.config,from,liveRoute(to,from));
+    if(!price||(release.config.selfServe&&!release.config.rates[from]?.[liveRoute(to,from)]?(quote.rateMicro<price.rateMicro||quote.feeMicro<price.feeMicro):(quote.rateMicro!==price.rateMicro||quote.feeMicro!==price.feeMicro)))throw new BillingError('The rate changed. Preview it again.',409);
+    const funding=quote.funding??'paid';if(funding==='trial'&&!release.config.selfServe)throw new BillingError('Free trial calling is paused.',402);await assertCallFunding(client,current,funding);
     const existing=(await client.query('SELECT id,status,expires_at>now() AS valid FROM veilcall_call_reservations WHERE quote_id=$1',[id])).rows[0];
     if(existing?.status==='reserved'&&existing.valid)return existing.id;
     if(existing)throw new BillingError('This quote has already been used.',409);
     if((await client.query("SELECT 1 FROM veilcall_call_reservations WHERE account_id=$1 AND status IN ('reserved','active')",[account.id])).rowCount)throw new BillingError('Your previous call is active or awaiting reconciliation. Check Billing & credit.',409);
-    if(await spendable(client,current)<quote.heldMicro)throw new BillingError('Available credit changed. Preview the rate again.',409);
+    if((funding==='trial'?await spendable(client,current,(await trialFunds(client,account.id))?.availableMicro??0):await spendable(client,current))<quote.heldMicro)throw new BillingError('Available credit changed. Preview the rate again.',409);
     const reservationId=randomUUID();
-    await client.query(`INSERT INTO veilcall_call_reservations(id,account_id,quote_id,to_number,from_number,route,rate_micro,fee_micro,held_micro,max_seconds,expires_at,rate_accepted_at,rate_acceptance_version)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,LEAST($11::timestamptz,now()+interval '45 seconds'),now(),'prepaid-live-v1')`,
-    [reservationId,account.id,id,to,from,quote.route,quote.rateMicro,quote.feeMicro,quote.heldMicro,quote.maxSeconds,quote.expiresAt]);
-    await client.query('UPDATE veilcall_billing_accounts SET held_micro=held_micro+$2,updated_at=now() WHERE id=$1',[account.id,quote.heldMicro]);
+    await client.query(`INSERT INTO veilcall_call_reservations(id,account_id,quote_id,to_number,from_number,route,rate_micro,fee_micro,held_micro,max_seconds,expires_at,rate_accepted_at,rate_acceptance_version,funding)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,LEAST($11::timestamptz,now()+interval '45 seconds'),now(),'prepaid-live-v1',$12)`,
+    [reservationId,account.id,id,to,from,quote.route,quote.rateMicro,quote.feeMicro,quote.heldMicro,quote.maxSeconds,quote.expiresAt,funding]);
+    if(funding==='trial')await client.query('UPDATE veilcall_trial_grants SET held_micro=held_micro+$2 WHERE account_id=$1',[account.id,quote.heldMicro]);
+    else await client.query('UPDATE veilcall_billing_accounts SET held_micro=held_micro+$2,updated_at=now() WHERE id=$1',[account.id,quote.heldMicro]);
     return reservationId;
   });
 }

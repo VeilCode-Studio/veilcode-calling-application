@@ -15,6 +15,8 @@ const database={query,connect:async()=>{const point=`pilot_check_${++sequence}`;
 const base={'server-only':{},'@/lib/review-db':{reviewDatabase:()=>database}};
 const config=loadModule('../src/lib/billing-config.ts',{'server-only':{},'@/lib/stripe-config':{getStripeMode:()=>'live'}});
 base['@/lib/billing-config']=config;
+base['@/lib/trial-credit']=loadModule('../src/lib/trial-credit.ts',base);
+base['@/lib/self-service-values']=loadModule('../src/lib/self-service-values.ts');
 const access=loadModule('../src/lib/customer-access.ts',{...base,'@/lib/access':{}});base['@/lib/customer-access']=access;
 const rates=loadModule('../src/lib/billing-rates.ts',base);base['@/lib/billing-rates']=rates;
 base['@/lib/customer-inbound-proof']=loadModule('../src/lib/customer-inbound-proof.ts',{'server-only':{},'@/lib/twilio-settlement-proof':loadModule('../src/lib/twilio-settlement-proof.ts',{'server-only':{}})});

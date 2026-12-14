@@ -1,3 +1,4 @@
+import {trialState} from '@/lib/trial-credit';
 import { billingOperator, billingApiError } from "@/lib/billing-auth";
 import { requireTestBilling } from "@/lib/billing-config";
 import { getStripeMode } from "@/lib/stripe-config";
@@ -25,7 +26,7 @@ export async function GET(){
         offer={id:release.id,policies:release.config.policies,accepted:await policiesAccepted(operator.userId,release.id),serviceReady:await policyServiceReady(operator.userId,release.id)};
       }
     }
-    return voiceJson({mode,enabled:ready && (mode==='live'||admin),legacy:isApprovedOperator(operator.userId),admin,approved:await operatorHasAccess(operator.userId),
+    return voiceJson({trial:mode==='live'?await trialState(operator.userId):null,mode,enabled:ready && (mode==='live'||admin),legacy:isApprovedOperator(operator.userId),admin,approved:await operatorHasAccess(operator.userId),
       account:{subscriptionStatus:account.subscriptionStatus,paidUntil:account.paidUntil,balanceMicro:account.balanceMicro,heldMicro:account.heldMicro,blocked:account.blocked},
       monthlyCents:mode==="test" ? 1900 : (account.subscriptionStatus==='active'?await subscriptionMonthlyCents(account):null)??control?.active?.config.monthlyCents??null,topups:mode==="test" ? [1000,2500,5000] : control?.active?.config.topups??[],
       checkoutReadiness:mode==='live'?await checkoutReadiness(operator.userId,control?.active?.id??null,account.blocked):null,

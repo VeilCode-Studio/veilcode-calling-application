@@ -1,5 +1,6 @@
 import type {DraftPrices} from '@/lib/rate-draft-types';
 export interface PilotOffer {
+  selfServe?:boolean;
   monthlyCents:number|null;
   topups:number[];
   priceId:string;
