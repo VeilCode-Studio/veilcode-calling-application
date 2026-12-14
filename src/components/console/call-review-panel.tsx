@@ -48,7 +48,7 @@ export function CallReviewPanel({ call, onDirtyChange, onUpdated }: {
     <div className="review-panel-heading"><div><span className="terminal-overline">CONVERSATION / REVIEW</span><h2>{call.contactName || callParticipant(call) || "Unknown caller"}</h2></div><Button variant="ghost" type="button" className="review-icon-button" disabled={loading} aria-label="Refresh recording availability" onClick={() => {
       setLoading(true); refresh().catch((issue) => setMessage(issue.message)).finally(() => { if (mounted.current) setLoading(false); });
     }}><RefreshCw size={17}/></Button></div>
-    <dl className="review-call-facts"><div><dt>CALLED FROM</dt><dd>{call.from || "Not available"}</dd></div><div><dt>TELEPHONE DURATION</dt><dd>{Math.floor(call.duration/60)}m {call.duration%60}s</dd></div><div><dt>CALL STATUS</dt><dd>{call.status.replaceAll("-"," ")}</dd></div></dl>
+    <dl className="review-call-facts"><div><dt>CALLED FROM</dt><dd>{call.from || "Not available"}</dd></div><div><dt>{call.direction==='inbound'?'CONVERSATION DURATION':'TELEPHONE DURATION'}</dt><dd>{Math.floor(call.duration/60)}m {call.duration%60}s</dd></div><div><dt>CALL STATUS</dt><dd>{call.status.replaceAll("-"," ")}</dd></div></dl>
     {call.contactName&&<p className="review-peer-number">{callParticipant(call)}</p>}
     {missed&&target&&<Button asChild variant="info-soft" disabled={dirty||followUpDirty}><Link href={`/console?callback=${call.callSid}`} aria-disabled={dirty||followUpDirty} onClick={event=>{if(dirty||followUpDirty)event.preventDefault();}}>Open callback dialer</Link></Button>}
     {missed&&!target&&<p className="review-message">This caller&apos;s number is private or outside supported callback countries. You can still save a follow-up note.</p>}

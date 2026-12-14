@@ -17,6 +17,7 @@ const config=loadModule('../src/lib/billing-config.ts',{'server-only':{},'@/lib/
 base['@/lib/billing-config']=config;
 const access=loadModule('../src/lib/customer-access.ts',{...base,'@/lib/access':{}});base['@/lib/customer-access']=access;
 const rates=loadModule('../src/lib/billing-rates.ts',base);base['@/lib/billing-rates']=rates;
+base['@/lib/customer-inbound-proof']=loadModule('../src/lib/customer-inbound-proof.ts',{'server-only':{},'@/lib/twilio-settlement-proof':loadModule('../src/lib/twilio-settlement-proof.ts',{'server-only':{}})});
 const billing=loadModule('../src/lib/billing-store.ts',base);base['@/lib/billing-store']=billing;
 const types=loadModule('../src/lib/pilot-types.ts'),routes=loadModule('../src/lib/rate-draft-types.ts');base['@/lib/rate-draft-types']=routes;
 const values=loadModule('../src/lib/pilot-values.ts',base);base['@/lib/pilot-values']=values;

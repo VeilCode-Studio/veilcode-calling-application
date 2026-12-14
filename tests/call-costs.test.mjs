@@ -104,7 +104,7 @@ test('cost API errors do not expose credentials or substitute zero costs for fai
 });
 test('terminal callbacks schedule cost capture after responding; active and invalid callbacks do not',async()=>{
   const callbacks=[];let status='completed',captures=0;
-  const route=loadModule('../src/app/api/voice/calls/callback/route.ts',{
+  const route=loadModule('../src/app/api/voice/calls/callback/route.ts',{'@/lib/twilio-settlement-store':{wakeTwilioSettlement:async()=>{}},'@/lib/twilio-settlement-service':{reconcileTwilioSettlements:async()=>{}},
     '@/lib/voice-webhook':{verifiedVoiceWebhook:async()=>status==='invalid' ? null : {ParentCallSid:parentSid,CallSid:childSid,CallStatus:status,CallDuration:'60'}},
     '@/lib/review-db':{reviewDatabase:()=>({query:async()=>{}})},'@/lib/review-validation':{callSidPattern:/^CA[0-9a-f]{32}$/},
     'next/server':{after:callback=>callbacks.push(callback)},'@/lib/call-cost-service':{captureCallCost:async sid=>{assert.equal(sid,parentSid);captures++;}},

@@ -1,4 +1,5 @@
 "use client";
+import {CustomerInboundAdmin} from '@/components/console/customer-inbound-settings';
 import {Badge} from '@/components/ui/badge';
 import {WorkspaceSkeleton} from '@/components/console/workspace-skeleton';
 import Link from "next/link";
@@ -31,6 +32,7 @@ export function NumberAdmin() {
     const data=await response.json();if(!response.ok)throw new Error(data.error || "The review could not be saved.");await load();
   }
   return <main className="shell number-setup-page number-review-page"><div className="number-page-heading"><div><p className="dialer-eyebrow">OWNER / NUMBER ADMINISTRATION</p><h1>Number requests</h1><p>Review the business, approve ownership checks and assign provisioned numbers.</p></div><Button asChild variant="info-soft"><Link href="/console/numbers"><ArrowLeft aria-hidden="true"/>Your numbers</Link></Button></div>
+    <CustomerInboundAdmin/>
     {!loading&&!error&&<ReviewMetrics items={[{label:'Requests in this view',count:requests.length,detail:'Current status filter · up to 50'},{label:'New number requests',count:requests.filter(item=>item.kind==='new').length,detail:'Provisioning and assignment'},{label:'Existing numbers',count:requests.filter(item=>item.kind==='existing').length,detail:'Caller ID ownership checks'}]}/>}
     <div className="number-admin-toolbar admin-review-toolbar"><div><Label htmlFor="number-review-filter">Request status</Label><Select value={status} disabled={loading} onValueChange={value=>{if(value!==status){setLoading(true);setStatus(value);}}}><SelectTrigger id="number-review-filter"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All requests</SelectItem>{Object.entries(numberStatusLabels).map(([value,label])=><SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div><Button type="button" variant="info-soft" onClick={refresh} disabled={loading}><RefreshCw aria-hidden="true"/>Refresh</Button></div>
     {error && <p className="number-error" role="alert">{error}</p>}

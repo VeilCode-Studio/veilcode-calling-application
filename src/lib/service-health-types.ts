@@ -1,5 +1,6 @@
 export interface ServiceCheck {key:string;title:string;status:'ok'|'warning'|'unknown';detail:string;href:string}
 export interface ServiceSnapshot {
+  incomingUnavailable?:number;
   balance:number|null;currency:string|null;settlementReview:number;staleSettlements:number;
   settlementCheck:string|null;settlementFailure:string|null;reminderCheck:string|null;reminderFailure:string|null;
   reminderFailures:number;staleReminders:number;retentionCheck:string|null;retentionFailure:string|null;

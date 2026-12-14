@@ -35,7 +35,7 @@ export function serviceAlertPayload(checks:ServiceCheck[],to:string,from:string,
     text:`VeilCall service check\n\n${lines.join('\n\n')}\n\nReview: ${link}\nManage service alert preferences on the workspace overview.`,
     html:`<h1>VeilCall needs attention</h1><p>Review these service checks before relying on the affected workflow.</p><ul>${lines.map(line=>`<li>${escape(line)}</li>`).join('')}</ul><p><a href="${escape(link)}">Open workspace overview</a></p><p>Manage service alert preferences on the workspace overview.</p>`};
 }
-export async function runServiceHealthWorker(){
+export async function runServiceHealthWorker(budgetMs=35000){
   // A development/preview invocation can never send operational email.
   if(process.env.VERCEL_ENV!=='production')return {disabled:true,accepted:0,retry:0,failed:0,warnings:0};
   const owners=[...new Set((process.env.VEILCALL_ADMIN_USER_IDS??'').split(',').map(id=>id.trim()).filter(isNumberAdmin))];
@@ -43,7 +43,7 @@ export async function runServiceHealthWorker(){
   const snapshot=await operationalSnapshot(),config=serviceAlertMailConfig(),start=Date.now();
   const result={accepted:0,retry:0,failed:0,warnings:0,remaining:0};
   for(let index=0;index<owners.length;index++){
-    if(Date.now()-start>35000){result.remaining=owners.length-index;break;}
+    if(Date.now()-start>Math.min(35000,Math.max(1000,budgetMs))){result.remaining=owners.length-index;break;}
     const owner=owners[index],preference=await ownerAlertPreference(owner),checks=serviceChecks(snapshot,preference.thresholdCents);
     result.warnings=Math.max(result.warnings,checks.filter(check=>check.status!=='ok').length);
     const job=await claimOwnerAlert(owner,serviceIssueSignature(checks));if(!job)continue;

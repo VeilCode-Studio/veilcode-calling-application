@@ -15,7 +15,7 @@ test('inbound routing fails closed and rejects ambiguous or unapproved assignmen
   }finally{for(const [key,value] of [['TWILIO_INBOUND_ENABLED',old.enabled],['TWILIO_INBOUND_ROUTES',old.routes]]){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 });
 test('inbound endpoint rejects invalid signatures before accessing provider or storage',async()=>{
-  const route=loadModule('../src/app/api/voice/inbound/route.ts',{'twilio':{},'@/lib/voice-webhook':{verifiedVoiceWebhook:async()=>null},'@/lib/inbound-config':{},'@/lib/voice-service':{},'@/lib/review-store':{},'@/lib/review-validation':{callSidPattern:/^CA[a-f0-9]{32}$/}});
+  const route=loadModule('../src/app/api/voice/inbound/route.ts',{'@/lib/customer-inbound-store':{},'twilio':{},'@/lib/voice-webhook':{verifiedVoiceWebhook:async()=>null},'@/lib/inbound-config':{},'@/lib/voice-service':{},'@/lib/review-store':{},'@/lib/review-validation':{callSidPattern:/^CA[a-f0-9]{32}$/}});
   assert.equal((await route.POST(new Request('https://example.com'))).status,403);
 });
 test('incoming outcome rejects invalid status and duration before storage',async()=>{
@@ -30,7 +30,7 @@ test('verified incoming call records its owner and rings only the mapped receive
   try{
     const sid='CA'+'a'.repeat(32),number='+442079460123';let saved,target;
     class VoiceResponse{dial(){return {client:(_options,identity)=>{target=identity;return {parameter:()=>{}};}};}toString(){return '<Response/>';}}
-    const route=loadModule('../src/app/api/voice/inbound/route.ts',{'twilio':{twiml:{VoiceResponse}},'@/lib/voice-webhook':{verifiedVoiceWebhook:async()=>({CallSid:sid,To:number})},'@/lib/inbound-config':{inboundRoutes:()=>[{number,operatorId:'user_owner'}],inboundIdentity:id=>'inbound_'+id},'@/lib/voice-service':{voiceWebhookUrl:path=>'https://example.com'+path,voiceService:()=>({calls:()=>({fetch:async()=>({sid,accountSid:'ACtest',direction:'inbound',to:number,from:'+12125550123',dateCreated:new Date()})}),incomingPhoneNumbers:{list:async()=>[{phoneNumber:number,capabilities:{voice:true}}]}})},'@/lib/review-store':{storeCall:async value=>{saved=value;}},'@/lib/review-validation':{callSidPattern:/^CA[a-f0-9]{32}$/}});
+    const route=loadModule('../src/app/api/voice/inbound/route.ts',{'@/lib/customer-inbound-store':{},'twilio':{twiml:{VoiceResponse}},'@/lib/voice-webhook':{verifiedVoiceWebhook:async()=>({CallSid:sid,To:number})},'@/lib/inbound-config':{inboundRoutes:()=>[{number,operatorId:'user_owner'}],inboundIdentity:id=>'inbound_'+id},'@/lib/voice-service':{voiceWebhookUrl:path=>'https://example.com'+path,voiceService:()=>({calls:()=>({fetch:async()=>({sid,accountSid:'ACtest',direction:'inbound',to:number,from:'+12125550123',dateCreated:new Date()})}),incomingPhoneNumbers:{list:async()=>[{phoneNumber:number,accountSid:'ACtest',capabilities:{voice:true}}]}})},'@/lib/review-store':{storeCall:async value=>{saved=value;}},'@/lib/review-validation':{callSidPattern:/^CA[a-f0-9]{32}$/}});
     assert.equal((await route.POST(new Request('https://example.com'))).status,200);
     assert.equal(target,'inbound_user_owner');assert.equal(saved.operatorId,'user_owner');assert.equal(saved.direction,'inbound');assert.equal(saved.from,'+12125550123');assert.equal(saved.country,'US');
   }finally{if(account===undefined)delete process.env.TWILIO_ACCOUNT_SID;else process.env.TWILIO_ACCOUNT_SID=account;}
@@ -45,4 +45,11 @@ test('refreshing an unanswered incoming call cannot classify the parent announce
   }});
   await service.ownedProviderCall('CA'+'a'.repeat(32),'user_owner');
   assert.equal(saved.status,'no-answer');assert.equal(saved.country,'AU');assert.equal(saved.duration,0);
+});
+
+test('terminal incoming roots finish unresolved history without inventing an answered conversation',async()=>{
+ for(const [status,expected] of [['ringing','no-answer'],['in-progress','completed']]){
+  let saved;const parent={direction:'inbound',from:'+61412345678',to:'+442079460123',status:'completed',parentCallSid:null,accountSid:process.env.TWILIO_ACCOUNT_SID,dateCreated:new Date()};const calls=Object.assign(()=>({fetch:async()=>parent}),{list:async()=>[]});
+  const service=loadModule('../src/lib/review-service.ts',{'server-only':{},'@/lib/voice-service':{voiceService:()=>({calls})},'@/lib/review-store':{getReview:async()=>({...parent,status,duration:0}),storeCall:async value=>{saved=value;}}});await service.ownedProviderCall('CA'+'a'.repeat(32),'user_owner');assert.equal(saved.status,expected);
+ }
 });

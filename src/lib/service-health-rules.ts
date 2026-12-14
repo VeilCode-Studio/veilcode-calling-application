@@ -4,6 +4,7 @@ const failed=(failure:string|null,success:string|null)=>!!failure&&(!success||Da
 export function serviceChecks(snapshot:ServiceSnapshot,thresholdCents:number,now=Date.now()):ServiceCheck[]{
   const s=snapshot;
   return [
+    ...((s.incomingUnavailable??0)>0?[{key:'incoming',title:'Incoming customer routing',status:'warning' as const,detail:`${s.incomingUnavailable} enabled number(s) need a fresh provider check or an updated accepted rate. New calls are refused until the check passes.`,href:'/console/numbers/review'}]:[]),
     {key:'balance',title:'Twilio account balance',status:s.balance===null||s.currency!=='USD'?'unknown':s.balance*100<=thresholdCents?'warning':'ok',
       detail:s.balance===null?'The provider balance could not be checked. Refresh or review Twilio balance & costs.':s.currency!=='USD'?'The account currency differs from the USD alert threshold. Review the provider balance.':`$${s.balance.toFixed(2)} USD available. Your alert threshold is $${(thresholdCents/100).toFixed(2)}. An alert does not stop provider charges.`,href:'/console/costs'},
     {key:'settlements',title:'Calling credit reconciliation',status:s.settlementReview||s.staleSettlements||failed(s.settlementFailure,s.settlementCheck)?'warning':!s.settlementCheck?'unknown':stale(s.settlementCheck,20,now)?'warning':'ok',

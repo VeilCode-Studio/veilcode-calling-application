@@ -16,7 +16,8 @@ export interface BillingOrder {
 }
 export interface BillingRate {route:string; rateMicro:number; feeMicro:number; mode:BillingMode}
 export interface CallReservation extends BillingRate {
-  id:string; accountId:string; operatorId:string; to:string; from:string; heldMicro:number;
+  direction?:'inbound'|'outbound';
+    id:string; accountId:string; operatorId:string; to:string; from:string; heldMicro:number;
   maxSeconds:number; status:string; callSid:string|null; expiresAt:string;
 }
 export interface BillingSummary {

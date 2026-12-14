@@ -1,3 +1,5 @@
+import {wakeTwilioSettlement} from '@/lib/twilio-settlement-store';
+import {reconcileTwilioSettlements} from '@/lib/twilio-settlement-service';
 import { verifiedVoiceWebhook } from "@/lib/voice-webhook";
 import { reviewDatabase } from "@/lib/review-db";
 import { callSidPattern } from "@/lib/review-validation";
@@ -17,6 +19,7 @@ export async function POST(request: Request) {
       WHERE call_sid=$1 AND (status NOT IN ('completed','busy','failed','no-answer','canceled')
         OR $2 IN ('completed','busy','failed','no-answer','canceled'))`,[params.ParentCallSid,status,duration]);
     if (["completed","busy","failed","no-answer","canceled"].includes(status)) after(async()=>{
+      try { await wakeTwilioSettlement(params.AccountSid,params.ParentCallSid);await reconcileTwilioSettlements(params.ParentCallSid); }catch{console.error('Settlement remains queued.');}
       try { await captureCallCost(params.ParentCallSid); }
       catch { console.error("Call cost capture is temporarily unavailable."); }
     });

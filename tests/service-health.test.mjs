@@ -37,7 +37,7 @@ test('service-health administration authenticates before provider reads and reje
 });
 test('scheduled service-health checks authenticate before any check or alert work',async()=>{
   let runs=0;
-  const route=loadModule('../src/app/api/internal/service-health/route.ts',{'@/lib/request-quota':{cleanupRequestQuotas:async()=>0},'@/lib/github-scheduler-auth':{githubSchedulerAuthorized:async()=>false},'@/lib/service-health-service':{runServiceHealthWorker:async()=>{runs++;}},'@/lib/voice-responses':{voiceJson:(v,status=200)=>Response.json(v,{status})}});
+  const route=loadModule('../src/app/api/internal/service-health/route.ts',{'@/lib/customer-inbound-provider':{refreshIncomingProviderChecks:async()=>({checked:0})},'@/lib/request-quota':{cleanupRequestQuotas:async()=>0},'@/lib/github-scheduler-auth':{githubSchedulerAuthorized:async()=>false},'@/lib/service-health-service':{runServiceHealthWorker:async()=>{runs++;}},'@/lib/voice-responses':{voiceJson:(v,status=200)=>Response.json(v,{status})}});
   assert.equal((await route.GET(new Request('https://app.test/api/internal/service-health'))).status,401);assert.equal(runs,0);
 });
 

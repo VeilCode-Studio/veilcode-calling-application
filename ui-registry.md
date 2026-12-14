@@ -147,3 +147,11 @@ Reuse shadcn Card, Accordion, Select, Label, Input, Textarea, Checkbox, Badge,
 AlertDialog, Dialog, Skeleton and Button. The customer review queue expands inside
 Customer access. Your data is an account-menu link with a session-only page so
 calling approval does not block privacy requests. No new sidebar section.
+
+## Customer incoming calling
+
+Reuse shadcn Card, Accordion, Badge, Label, Input, Checkbox, Dialog, Skeleton and
+Button for owner cost checks/publication and customer accepted rates/service pause.
+Owner controls expand inside Number requests; customer controls live in My phone
+numbers. Show the exact incoming rate, maximum hold and missed-call handling costs
+before consent. Pausing admission preserves an active call and its settlement.

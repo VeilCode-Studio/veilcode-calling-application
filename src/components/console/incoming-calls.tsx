@@ -13,20 +13,23 @@ import {PhoneIncoming,Radio} from 'lucide-react';
 export function IncomingCalls(){
   const audio=useRef<AudioContext|null>(null),current=useRef<Call|null>(null),outbound=useRef(false),device=useRef<Device|null>(null);
   const [answerError,setAnswerError]=useState(''),[answering,setAnswering]=useState(false),[qualityCall,setQualityCall]=useState<Call|null>(null),[qualityEpoch,setQualityEpoch]=useState(0);
+  const [recordingEnabled,setRecordingEnabled]=useState(false),[incomingPrice,setIncomingPrice]=useState<{rate:number;talkSeconds:number}|null>(null);
   const [enabled,setEnabled]=useState(false),[identity,setIdentity]=useState(''),[desired,setDesired]=useState(false),[retry,setRetry]=useState(0),[soundReady,setSoundReady]=useState(false);
   const [state,setState]=useState('offline'),[caller,setCaller]=useState(''),[rootSid,setRootSid]=useState(''),[error,setError]=useState(''),[muted,setMuted]=useState(false);
   const preferenceKey=identity?`veilcall:incoming:${identity}`:'';
   useEffect(()=>{
-    const controller=new AbortController();
-    void fetch('/api/voice/inbound/token',{cache:'no-store',signal:controller.signal}).then(async response=>{
-      const data=await response.json();if(controller.signal.aborted)return;
-      if(!response.ok||!data.enabled||!data.identity)return;
-      setEnabled(true);setIdentity(data.identity);
-      try{setDesired(localStorage.getItem(`veilcall:incoming:${data.identity}`)==='on');}catch{/* Receiving still works when storage is unavailable. */}
-    }).catch(()=>{});
+    const controller=new AbortController();let configVersion=0;
+    const refreshConfig=()=>{const requested=++configVersion;void fetch('/api/voice/inbound/token',{cache:'no-store',signal:controller.signal}).then(async response=>{
+      const data=await response.json();if(controller.signal.aborted||requested!==configVersion)return;
+      if(!response.ok)return;
+      if(!data.enabled||!data.identity){setEnabled(false);return;}
+      setEnabled(true);setIdentity(data.identity);setRecordingEnabled(data.recordingEnabled===true);
+      try{const saved=localStorage.getItem(`veilcall:incoming:${data.identity}`)==='on';setDesired(saved);if(saved&&(!device.current||device.current.state==='destroyed')&&!current.current)setRetry(value=>value+1);}catch{/* Receiving still works when storage is unavailable. */}
+    }).catch(()=>{});};refreshConfig();
+    window.addEventListener('veilcall:incoming-settings-changed',refreshConfig);
     const activity=(event:Event)=>{outbound.current=(event as CustomEvent<boolean>).detail;};
     window.addEventListener('veilcall:outbound',activity);
-    return()=>{controller.abort();window.removeEventListener('veilcall:outbound',activity);void audio.current?.close();audio.current=null;};
+    return()=>{controller.abort();window.removeEventListener('veilcall:incoming-settings-changed',refreshConfig);window.removeEventListener('veilcall:outbound',activity);void audio.current?.close();audio.current=null;};
   },[]);
   useEffect(()=>{
     if(!preferenceKey)return;
@@ -35,9 +38,9 @@ export function IncomingCalls(){
   },[preferenceKey]);
   useEffect(()=>{
     if(!desired||!identity)return;
-    let cancelled=false,next:Device|undefined,release:(()=>void)|undefined,phase:'ringing'|'connected'|null=null;
+    let cancelled=false,next:Device|undefined,release:(()=>void)|undefined,phase:'ringing'|'connected'|null=null,renewalFailed=false;
     const controller=new AbortController();
-    const finish=()=>{if(cancelled)return;current.current=null;phase=null;setQualityCall(null);setAnswering(false);setAnswerError('');delete document.documentElement.dataset.incomingCall;setState(next?.state==='registered'?'available':'offline');setMuted(false);};
+    const finish=()=>{if(cancelled)return;current.current=null;phase=null;setQualityCall(null);setIncomingPrice(null);setAnswering(false);setAnswerError('');delete document.documentElement.dataset.incomingCall;if(renewalFailed){next?.destroy();release?.();setState('offline');setError('Reconnect to renew the incoming calling session.');}else setState(next?.state==='registered'?'available':'offline');setMuted(false);};
     async function token(){
       const response=await fetch('/api/voice/inbound/token',{cache:'no-store',signal:controller.signal}),data=await response.json();
       if(!response.ok||!data.enabled||data.identity!==identity||!data.token)throw new Error(data.error||'Receiving calls is unavailable.');
@@ -56,12 +59,13 @@ export function IncomingCalls(){
           const receiver=new Device(value,{closeProtection:true,tokenRefreshMs:60000});next=receiver;device.current=receiver;receiver.audio?.incoming(false);
           receiver.on('registered',()=>{if(!cancelled){setState(phase??'available');setError('');}});
           receiver.on('unregistered',()=>{if(!cancelled&&!phase)setState('offline');});
-          receiver.on('tokenWillExpire',()=>{void token().then(value=>{if(!cancelled)receiver.updateToken(value);}).catch(()=>{if(cancelled)return;current.current?.disconnect();receiver.destroy();finish();release?.();setError('Session expired. Reconnect to receive calls.');});});
+          receiver.on('tokenWillExpire',()=>{void token().then(value=>{if(!cancelled)receiver.updateToken(value);}).catch(()=>{if(cancelled)return;if(current.current){renewalFailed=true;setError('The receiving session could not be renewed. This call can continue; reconnect after it ends.');return;}receiver.destroy();finish();release?.();setError('Session expired. Reconnect to receive calls.');});});
           receiver.on('error',()=>{if(!cancelled){setError('Voice connection interrupted. Reconnect to receive calls.');if(!phase&&receiver.state!=='registered')setState('offline');}});
           receiver.on('incoming',(call:Call)=>{
             if(cancelled||outbound.current||current.current){call.reject();return;}
             current.current=call;phase='ringing';document.documentElement.dataset.incomingCall='true';setMuted(false);
             setCaller(call.parameters.From||'Unknown caller');setRootSid(call.customParameters.get('RootCallSid')??'');setState('ringing');setError('');setAnswerError('');setQualityEpoch(value=>value+1);setQualityCall(call);
+            const rate=Number(call.customParameters.get('IncomingRateMicro')),seconds=Number(call.customParameters.get('TalkSeconds'));setIncomingPrice(Number.isSafeInteger(rate)&&rate>=1000&&rate<=5000000&&Number.isInteger(seconds)&&seconds>=60&&seconds<=240?{rate,talkSeconds:seconds}:null);
             call.on('accept',()=>{if(!cancelled){phase='connected';setState('connected');setAnswerError('');}});
             const finishCall=()=>{if(current.current===call)finish();};
             call.on('cancel',finishCall);call.on('disconnect',finishCall);call.on('reject',finishCall);
@@ -98,7 +102,7 @@ export function IncomingCalls(){
     catch(issue){if(current.current===call)setAnswerError(audioErrorMessage(issue));}
     finally{if(current.current===call)setAnswering(false);}
   }
-  if(!enabled)return null;
+  if(!enabled&&state!=='ringing'&&state!=='connected')return null;
   return <div className="incoming-call-bar" data-state={state} aria-live="polite">
     <span className="incoming-call-symbol"><PhoneIncoming size={18} aria-hidden="true"/></span>
     <Badge variant="outline"><Radio size={12} aria-hidden="true"/>{state==='available'?'Ready to receive calls':state==='connecting'?'Connecting…':state==='waiting'?'Waiting for calling connection':state==='offline'?(desired?'Incoming calls disconnected':'Incoming calls off'):'Incoming call'}</Badge>
@@ -109,12 +113,13 @@ export function IncomingCalls(){
     {error&&<span role="alert" className="text-sm text-destructive">{error}</span>}
     <Dialog open={state==='ringing'||state==='connected'}><DialogContent showCloseButton={false} onEscapeKeyDown={event=>event.preventDefault()} onPointerDownOutside={event=>event.preventDefault()}>
       <DialogHeader><DialogTitle>{state==='ringing'?'Incoming call':'Call connected'}</DialogTitle><DialogDescription>{caller}</DialogDescription></DialogHeader>
+      {incomingPrice&&<div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950"><Badge variant="outline">Accepted incoming rate</Badge><p className="mt-2 font-semibold">${(incomingPrice.rate/1000000).toFixed(6).replace(/0+$/,'').replace(/\.$/,'')} USD / started incoming minute</p><p>Conversation limit: {incomingPrice.talkSeconds/60} minutes. Final provider handling may also be billed. Maximum hold: ${(incomingPrice.rate*((incomingPrice.talkSeconds+60)/60)/1000000).toFixed(6).replace(/0+$/,'').replace(/\.$/,'')} USD.</p></div>}
       {(answerError||error)&&<p className="review-message" role="alert">{answerError||error}</p>}
       <div className="flex flex-wrap gap-3">
         {state==='ringing'?<><Button disabled={answering} onClick={()=>void answer()}>{answering?'Preparing audio...':'Answer'}</Button>{answerError&&<Button variant="info-soft" disabled={answering} onClick={()=>void answer(true)}>Answer with system defaults</Button>}<Button variant="outline" onClick={()=>current.current?.reject()}>Decline</Button></>:<><Button variant="outline" onClick={()=>{current.current?.mute(!muted);setMuted(!muted);}}>{muted?'Unmute':'Mute'}</Button><Button variant="destructive" onClick={()=>current.current?.disconnect()}>Hang up</Button></>}
       </div>
       {qualityCall&&<CallQualityNotice key={qualityEpoch} call={qualityCall}/>}
-      {state==='connected'&&rootSid&&<RecordingControls callSid={rootSid} enabled={true}/>}
+      {state==='connected'&&rootSid&&<RecordingControls callSid={rootSid} enabled={recordingEnabled}/>}
       <p className="text-xs text-muted-foreground">Incoming calls appear in <Link href="/console/history" className="underline">Call history</Link>.</p>
     </DialogContent></Dialog>
   </div>;

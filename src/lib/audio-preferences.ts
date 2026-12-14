@@ -43,14 +43,12 @@ export async function checkAudioDevices(preference:AudioPreferences):Promise<voi
 }
 export async function applyCallSpeaker(device:Device,preference:AudioPreferences):Promise<void>{
   const audio=device.audio;
-  if(preference.outputId==='default'){
-    // Incoming receivers are reused across calls; reset a previously selected sink.
-    if(audio?.isOutputSelectionSupported)try{await audio.speakerDevices.set('default');}catch{throw new AudioSetupError('Your system speaker could not be selected. Check your audio output and try again.');}
-    return;
+  if(!audio?.isOutputSelectionSupported){
+    if(preference.outputId==='default')return;
+    throw new AudioSetupError('This browser cannot use the selected speaker. Choose system defaults in Audio settings.');
   }
-  if(!audio?.isOutputSelectionSupported)throw new AudioSetupError('This browser cannot use the selected speaker. Choose system defaults in Audio settings.');
-  // A newly created SDK device enumerates asynchronously. Allow that initial
-  // enumeration to finish, without setting a persistent microphone stream.
+  // SDK output enumeration is asynchronous even for the system default. Incoming
+  // receivers are reused, so selecting default must also reset an earlier sink.
   for(let attempt=0;attempt<10&&!audio.availableOutputDevices.has(preference.outputId);attempt++)await new Promise(resolve=>setTimeout(resolve,100));
   try{await audio.speakerDevices.set(preference.outputId);}catch{throw new AudioSetupError('The selected speaker could not be used. Reconnect it or choose another speaker in Audio settings.');}
 }

@@ -12,7 +12,8 @@ const accountSid=process.env.TWILIO_ACCOUNT_SID?.trim(),token=process.env.TWILIO
 const owners=(process.env.CLERK_ALLOWED_USER_IDS??'').split(',').map(value=>value.trim()).filter(Boolean);
 if(!accountSid||!token||!owners.length)throw new Error('Existing owner voice configuration is required.');
 const evidence=loadModule('../src/lib/twilio-settlement-proof.ts',{'server-only':{}});
-const provider=loadModule('../src/lib/twilio-settlement-provider.ts',{'server-only':{},'@/lib/voice-service':{voiceService:()=>twilio(accountSid,token,{timeout:10000})},'@/lib/twilio-settlement-proof':evidence});
+const incoming=loadModule('../src/lib/customer-inbound-proof.ts',{'server-only':{},'@/lib/twilio-settlement-proof':evidence});
+const provider=loadModule('../src/lib/twilio-settlement-provider.ts',{'@/lib/customer-inbound-proof':incoming,'server-only':{},'@/lib/voice-service':{voiceService:()=>twilio(accountSid,token,{timeout:10000})},'@/lib/twilio-settlement-proof':evidence});
 const client=new pg.Client({connectionString:url.toString(),connectionTimeoutMillis:15000,query_timeout:15000});
 try{
   await client.connect();await client.query('BEGIN READ ONLY');

@@ -16,6 +16,11 @@ export async function recordWebhookFailure(mode:'test'|'live',eventId:string,eve
 }
 export async function serviceSnapshot():Promise<Omit<ServiceSnapshot,'balance'|'currency'>> {
   return (await reviewDatabase().query(`SELECT
+    (SELECT count(*)::int FROM veilcall_inbound_controls c JOIN veilcall_inbound_rates r ON r.id=c.active_rate_id
+      JOIN veilcall_customer_inbound a ON a.phone_number=c.phone_number AND a.rate_id=r.id AND a.enabled
+      JOIN veilcall_caller_identities i ON i.phone_number=c.phone_number AND i.status='active'
+      LEFT JOIN veilcall_inbound_costs f ON f.phone_number=c.phone_number
+      WHERE NOT c.paused AND (r.offer_id IS DISTINCT FROM (SELECT active_id FROM veilcall_pilot_control WHERE singleton AND NOT paused) OR f.valid IS DISTINCT FROM true OR f.checked_at<=now()-interval '1 hour' OR r.rate_micro<f.floor_micro OR f.account_sid<>i.account_sid OR f.provider_sid<>i.provider_sid)) AS "incomingUnavailable",
     (SELECT count(*)::int FROM veilcall_twilio_settlements WHERE state='review') AS "settlementReview",
     (SELECT count(*)::int FROM veilcall_twilio_settlements WHERE state='pending' AND created_at<now()-interval '20 minutes') AS "staleSettlements",
     (SELECT last_success_at::text FROM veilcall_settlement_worker WHERE name='twilio') AS "settlementCheck",
