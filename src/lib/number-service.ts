@@ -14,11 +14,24 @@ export function numberVerificationEnabled():boolean {
 export function assertNotConfiguredNumber(phone:string):void {
   if (getApprovedCallerIds().some(item=>item.number===phone)) throw new NumberSetupError("This number is already managed by VeilCall. Contact the administrator about access.",409);
 }
+export async function assertVerificationCountryEnabled(phone:string):Promise<void>{
+  const country=parsePhoneNumberFromString(phone)?.country;
+  if(!country)throw new NumberSetupError('Enter a valid international phone number.',400);
+  let permission;
+  try{permission=await voiceService().voice.v1.dialingPermissions.countries(country).fetch();}
+  catch{throw new NumberSetupError('Phone verification permissions could not be checked. No call was requested. Try again shortly.',503);}
+  if(permission.isoCode!==country||typeof permission.lowRiskNumbersEnabled!=='boolean')throw new NumberSetupError('Phone verification permissions could not be confirmed. No call was requested.',503);
+  if(!permission.lowRiskNumbersEnabled){const name=new Intl.DisplayNames(['en'],{type:'region'}).of(country)||country;
+    throw new NumberSetupError(`Verification calls to ${name} are disabled in Twilio Voice Geographic Permissions. The app owner must enable ${name} low-risk calling before you retry. No call was requested.`,409);
+  }
+}
 export async function startNumberVerification(requestId:string,operatorId:string) {
   if (!numberVerificationEnabled()) throw new NumberSetupError("Verification calls are temporarily unavailable.",503);
   const request=await getNumberRequest(requestId,operatorId);
   if (!request) throw new NumberSetupError("Number request not found.",404);
   if (request.phone) assertNotConfiguredNumber(request.phone);
+  if(request.kind!=="existing"||!['approved','failed','verifying'].includes(request.status))throw new NumberSetupError('This number must be approved for verification first.',409);
+  await assertVerificationCountryEnabled(request.phone!);
   const accountSid=process.env.TWILIO_ACCOUNT_SID!;
   const attempt=await beginNumberVerification(requestId,operatorId,accountSid);
   try {

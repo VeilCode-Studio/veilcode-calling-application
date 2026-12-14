@@ -20,11 +20,22 @@ test('unverified, locked and banned signups cannot use automatic activation',asy
   await assert.rejects(service.verifiedSignupIdentity('fixture'),error=>error.status===403);
  }
 });
-test('paperwork launch gate blocks activation before identity, database or provider side effects',async()=>{
+test('a missing commercial release blocks trial credit before identity, database or provider side effects',async()=>{
  for(const active of [null,{config:{},providerAccountSid:'ACfixture'},{config:{selfServe:true},providerAccountSid:'other'}]){
   const service=loadModule('../src/lib/self-service.ts',{...base,'@clerk/nextjs/server':{},'@/lib/billing-config':{...config,liveBillingEnabled:()=>true},'@/lib/pilot-store':{pilotControl:async()=>({paused:false,active})}});
-  for(const operation of ['startSelfService','startCreditTrial'])await assert.rejects(service[operation]('fixture',{}),error=>error.status===409);
+  await assert.rejects(service.startCreditTrial('fixture',{}),error=>error.status===409);
  }
+});
+
+test('the owner phone-setup switch blocks before identity and provider work',async()=>{
+ const service=loadModule('../src/lib/self-service.ts',{...base,'@clerk/nextjs/server':{},'@/lib/launch-controls':{requireLaunchFeature:async feature=>{assert.equal(feature,'self_service');throw new config.BillingError('Phone setup paused',409);}}});
+ await assert.rejects(service.startSelfService('fixture',{}),error=>error.status===409);
+});
+
+test('an enabled setup switch allows phone verification without a paid commercial offer',async()=>{
+ const writes=[];const phone='+256772123456';
+ const service=loadModule('../src/lib/self-service.ts',{...base,'@clerk/nextjs/server':{clerkClient:async()=>({users:{getUser:async()=>({primaryEmailAddressId:'email',emailAddresses:[{id:'email',emailAddress:'fixture@example.invalid',verification:{status:'verified'}}]})}})},'@/lib/pilot-store':{pilotControl:()=>{throw Error('A paid offer must not be read during phone setup');}},'@/lib/number-validation':loadModule('../src/lib/number-validation.ts'),'@/lib/number-service':{numberVerificationEnabled:()=>true,assertNotConfiguredNumber:()=>{}},'@/lib/number-store':{getBusinessProfile:async()=>({}),listCallerIdentities:async()=>[{number:phone,status:'active'}]},'@/lib/customer-access':{billingTransaction:run=>run({query:async sql=>{writes.push(sql);return sql.startsWith('SELECT')?{rows:[{status:'approved'}]}:{rows:[]};}})}});
+ assert.deepEqual(await service.startSelfService('fixture',{name:'Fixture',country:'UG',phone,consent:true}),{verified:true});assert.ok(writes.length);
 });
 test('automatic access never reopens rejected or suspended accounts',async()=>{
  for(const status of ['rejected','suspended']){
