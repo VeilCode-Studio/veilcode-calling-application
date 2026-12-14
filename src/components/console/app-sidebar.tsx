@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Phone, CreditCard, LockKeyhole } from "lucide-react";
+import { Phone, CreditCard, Headset, ArrowUpRight } from "lucide-react";
 import { consoleDestinationActive, consoleDestinations } from "@/lib/console-navigation";
 import { useCompactNavigation } from "@/hooks/use-compact-navigation";
+import {Button} from '@/components/ui/button';
+import {Card,CardContent} from '@/components/ui/card';
 import { BrandMark } from "@/components/landing/brand-mark";
 import { CallbackSidebarCount } from "@/components/console/callback-reminders";
 import { WorkspaceMenu } from "@/components/console/workspace-menu";
@@ -19,7 +21,7 @@ export function AppSidebar({admin=false}:{admin?:boolean}) {
   const compact=useCompactNavigation();
   if (compact) return null;
   return <Sidebar collapsible="icon" className="workspace-sidebar">
-    <SidebarHeader className="workspace-sidebar-brand"><BrandMark /><p className="workspace-brand-caption">Your calling workspace</p></SidebarHeader>
+    <SidebarHeader className="workspace-sidebar-brand"><BrandMark calling/></SidebarHeader>
     <SidebarContent>
       <SidebarGroup>
         <SidebarGroupLabel>Workspace</SidebarGroupLabel>
@@ -42,10 +44,11 @@ export function AppSidebar({admin=false}:{admin?:boolean}) {
       </SidebarMenu></nav></SidebarGroup>
     </SidebarContent>
     <SidebarFooter>
+      <Card className="sidebar-dialer-card"><CardContent><Headset size={42} aria-hidden="true"/><strong>Receive business calls<br/>anywhere, anytime.</strong><Button asChild><Link href="/console">Open dialer<ArrowUpRight size={15}/></Link></Button></CardContent></Card>
       <SidebarMenu>
         <SidebarMenuItem><WorkspaceMenu admin={admin} sidebar/></SidebarMenuItem>
       </SidebarMenu>
-      <div className="workspace-private-note"><LockKeyhole size={13} aria-hidden="true"/><span>Private by design</span></div>
+
     </SidebarFooter>
     <SidebarRail />
   </Sidebar>;

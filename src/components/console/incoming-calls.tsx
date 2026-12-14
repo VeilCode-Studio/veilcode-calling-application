@@ -1,5 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
+import {usePathname} from 'next/navigation';
 import {applyCallSpeaker,applyToneSpeaker,audioConstraints,audioErrorMessage,checkAudioDevices,defaultAudioPreferences,readAudioPreferences} from '@/lib/audio-preferences';
 import {CallQualityNotice} from '@/components/console/call-quality-notice';
 import type {Device,Call} from '@twilio/voice-sdk';
@@ -11,6 +13,10 @@ import {RecordingControls} from '@/components/console/recording-controls';
 import {PhoneIncoming,Radio} from 'lucide-react';
 
 export function IncomingCalls(){
+  const pathname=usePathname();
+  const [displayHost,setDisplayHost]=useState<HTMLElement|null>(null);
+  // Only move the presentation after the destination DOM is committed. SDK effects remain mounted.
+  useEffect(()=>{const frame=requestAnimationFrame(()=>setDisplayHost(pathname==='/console/dashboard'?document.getElementById('dashboard-incoming-slot'):null));return()=>cancelAnimationFrame(frame);},[pathname]);
   const audio=useRef<AudioContext|null>(null),current=useRef<Call|null>(null),outbound=useRef(false),device=useRef<Device|null>(null);
   const [answerError,setAnswerError]=useState(''),[answering,setAnswering]=useState(false),[qualityCall,setQualityCall]=useState<Call|null>(null),[qualityEpoch,setQualityEpoch]=useState(0);
   const [recordingEnabled,setRecordingEnabled]=useState(false),[incomingPrice,setIncomingPrice]=useState<{rate:number;talkSeconds:number}|null>(null);
@@ -103,7 +109,7 @@ export function IncomingCalls(){
     finally{if(current.current===call)setAnswering(false);}
   }
   if(!enabled&&state!=='ringing'&&state!=='connected')return null;
-  return <div className="incoming-call-bar" data-state={state} aria-live="polite">
+  const content=<div className="incoming-call-bar" data-state={state} aria-live="polite">
     <span className="incoming-call-symbol"><PhoneIncoming size={18} aria-hidden="true"/></span>
     <Badge variant={state==='available'?'success':state==='offline'?(desired?'warning':'neutral'):'info'}><Radio size={12} aria-hidden="true"/>{state==='available'?'Ready to receive calls':state==='connecting'?'Connecting…':state==='waiting'?'Waiting for calling connection':state==='offline'?(desired?'Incoming calls disconnected':'Incoming calls off'):'Incoming call'}</Badge>
     <span className="incoming-call-hint">Keep VeilCall open to receive calls.</span>
@@ -123,4 +129,5 @@ export function IncomingCalls(){
       <p className="text-xs text-muted-foreground">Incoming calls appear in <Link href="/console/history" className="underline">Call history</Link>.</p>
     </DialogContent></Dialog>
   </div>;
+  return displayHost?.isConnected?createPortal(content,displayHost):content;
 }
