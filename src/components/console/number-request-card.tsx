@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import {Alert,AlertTitle,AlertDescription} from '@/components/ui/alert';
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { businessCountries } from "@/lib/number-validation";
 import { numberStatusLabels, type NumberRequest } from "@/lib/number-types";
@@ -34,7 +35,7 @@ export function NumberRequestCard({item,busy,verificationEnabled,onVerify}:{item
       <AlertDialog open={open} onOpenChange={setOpen}><AlertDialogContent className="number-verification-dialog"><AlertDialogHeader>
         <AlertDialogTitle>Receive a verification call?</AlertDialogTitle><AlertDialogDescription>Twilio will call {item.phone}. Answer the call and enter the six-digit code shown on this page. This confirms ownership for outgoing caller ID; incoming calls stay with your current provider.</AlertDialogDescription>
       </AlertDialogHeader><div className="number-consent"><Checkbox id={`verify-consent-${item.id}`} checked={consent} onCheckedChange={value=>setConsent(value===true)} disabled={busy}/><Label htmlFor={`verify-consent-${item.id}`}>I control this number and agree to receive this verification call.</Label></div>
-        {error && <p className="number-error" role="alert">{error}</p>}
+        {error && <Alert variant="destructive"><AlertTitle>Verification could not start</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}
         <AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel><Button type="button" disabled={!consent || busy} onClick={async()=>{
           setError("");try{await onVerify();setOpen(false);}catch(error){setError((error as Error).message);}
         }}>{busy ? "Requesting call…" : "Call me to verify"}</Button></AlertDialogFooter>

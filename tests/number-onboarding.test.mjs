@@ -135,9 +135,9 @@ test("administration authenticates as admin, validates revision and passes only 
   assert.deepEqual(fixture.events[0],["auth",true,true]);assert.equal(received[1],"user_customer");assert.equal(received[2].expectedRevision,2);
 });
 
-function service({failure,beginFailure,record=savedRequest,numbers=[],validationOverride={}}={}){
+function service({failure,beginFailure,permission=true,permissionFailure=false,record=savedRequest,numbers=[],validationOverride={}}={}){
   const events=[];
-  const provider={validationRequests:{create:async(input)=>{events.push(["provider",input]);if(failure)throw failure;return {phoneNumber:phone,accountSid,callSid,validationCode:"123456",...validationOverride};}},
+  const provider={voice:{v1:{dialingPermissions:{countries:()=>({fetch:async()=>{if(permissionFailure)throw Error("private provider failure");return {isoCode:"UG",lowRiskNumbersEnabled:permission};}})}}},validationRequests:{create:async(input)=>{events.push(["provider",input]);if(failure)throw failure;return {phoneNumber:phone,accountSid,callSid,validationCode:"123456",...validationOverride};}},
     incomingPhoneNumbers:{list:async(input)=>{events.push(["lookup",input]);return numbers;}}};
   const handlers=loadModule("../src/lib/number-service.ts",{"@/lib/launch-controls":{launchControls:async()=>({new_numbers:false}),requireLaunchFeature:async()=>{}},"@/lib/billing-auth":{},"server-only":{},"@/lib/caller-ids":{getApprovedCallerIds:()=>[{number:"+442079460123",label:"Legacy"}]},
     "@/lib/voice-service":{voiceService:()=>provider,voiceWebhookUrl:path=>new URL(path,"https://app.test").href},"@/lib/number-errors":errors,
@@ -146,6 +146,16 @@ function service({failure,beginFailure,record=savedRequest,numbers=[],validation
   return {module:handlers,events};
 }
 const verificationEnv={TWILIO_CALLING_ENABLED:"true",TWILIO_ACCOUNT_SID:accountSid,TWILIO_AUTH_TOKEN:"fixture-token"};
+
+test('disabled country permissions stop verification before reserving an attempt or requesting a call',async()=>{
+ await environment(verificationEnv,async()=>{
+  const fixture=service({permission:false});
+  await assert.rejects(fixture.module.startNumberVerification(id,'user_customer'),error=>error.status===409&&error.message.includes('Uganda')&&error.message.includes('No call was requested'));
+  assert.equal(fixture.events.includes('admission'),false);assert.equal(fixture.events.some(event=>Array.isArray(event)&&event[0]==='provider'),false);
+  const outage=service({permissionFailure:true});await assert.rejects(outage.module.startNumberVerification(id,'user_customer'),error=>error.status===503&&!error.message.includes('private'));
+  assert.equal(outage.events.includes('admission'),false);
+ });
+});
 test("verification checks ownership and durable admission before provider calls, and sends the attempt-bound callback",async()=>{
   await environment(verificationEnv,async()=>{
     const foreign=service({record:null});await assert.rejects(foreign.module.startNumberVerification(id,"user_other"),error=>error.status===404);assert.equal(foreign.events.length,1);

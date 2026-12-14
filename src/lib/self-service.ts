@@ -21,7 +21,7 @@ export async function verifiedSignupIdentity(operatorId:string){
 }
 export async function selfServiceRelease(feature:'self_service'|'trials'='self_service'){
  const control=await pilotControl();
- if(!liveBillingEnabled()||control.paused||control.active?.config.selfServe!==true||control.active.providerAccountSid!==process.env.TWILIO_ACCOUNT_SID?.trim())throw new BillingError('We are preparing self-service calling for launch. Number purchases and public trials are not open yet.',409);
+ if(!liveBillingEnabled()||control.paused||control.active?.config.selfServe!==true||control.active.providerAccountSid!==process.env.TWILIO_ACCOUNT_SID?.trim())throw new BillingError('The current trial offer is not published yet. You can verify your phone while the owner prepares it.',409);
  await requireLaunchFeature(feature);return control.active;
 }
 export async function activateEligibleAccount(operatorId:string){
@@ -37,17 +37,22 @@ export async function launchSummary(operatorId:string){
  const gates=await launchControls();
  const ready=liveBillingEnabled()&&!control.paused&&control.active?.config.selfServe===true&&control.active.providerAccountSid===process.env.TWILIO_ACCOUNT_SID?.trim();
  const enabled=ready;
+ const verificationEnabled=gates.self_service&&numberVerificationEnabled();
+ const verificationIssue=!gates.self_service?'Automatic phone setup is paused by the app owner. Contact support if you need help.':!verificationEnabled?'Phone verification is temporarily unavailable. Contact support or try again shortly.':'';
+ const trialIssue=!gates.trials?'New free trials are paused by the app owner.':!ready?'The current trial offer has not been published yet. You can verify your phone first.':'';
  const legacy=isApprovedOperator(operatorId);
  const access=legacy?null:await getOperatorAccess(operatorId);
  const accessError=access&&['rejected','suspended'].includes(access.status)?'This account needs support review before calling can be enabled.':'';
  const [requests,identities,trial]=await Promise.all([listNumberRequests(operatorId),listCallerIdentities(operatorId),trialState(operatorId)]);
  const paidRow=(await reviewDatabase().query("SELECT 1 FROM veilcall_billing_accounts WHERE operator_id=$1 AND mode='live' AND subscription_status='active' AND paid_until>now()",[operatorId])).rowCount;
  const offer=control.active;
- return {enabled,trialEnabled:ready&&gates.trials,newNumberRequestsEnabled:gates.new_numbers,legacy,paid:!!paidRow,identity:{name:profile?.contactName||identity?.name||'',emailVerified:!!identity},profile,requests,identities,trial,emailError,accessError,verificationEnabled:ready&&gates.self_service&&numberVerificationEnabled(),
+ return {enabled,verificationIssue,trialIssue,trialEnabled:ready&&gates.trials,newNumberRequestsEnabled:gates.new_numbers,legacy,paid:!!paidRow,identity:{name:profile?.contactName||identity?.name||'',emailVerified:!!identity},profile,requests,identities,trial,emailError,accessError,verificationEnabled,
  offer:offer?{id:offer.id,monthlyCents:offer.config.monthlyCents,topups:offer.config.topups,policies:offer.config.policies,serviceReady:await policyServiceReady(operatorId,offer.id)}:null};
 }
 export async function startSelfService(operatorId:string,value:unknown){
- await selfServiceRelease();await verifiedSignupIdentity(operatorId);
+ await requireLaunchFeature('self_service');
+ if(!numberVerificationEnabled())throw new BillingError('Phone verification is temporarily unavailable. Contact support or try again shortly.',503);
+ await verifiedSignupIdentity(operatorId);
  const input=value as Record<string,unknown>|null;
  if(!input||Object.keys(input).some(key=>!['name','country','phone','consent'].includes(key))||typeof input.name!=='string'||!input.name.trim()||input.name.trim().length>120||/[\u0000-\u001f]/.test(input.name)||typeof input.country!=='string'||!businessCountries.some(row=>row.code===input.country)||input.consent!==true)throw new BillingError('Enter your name, country and phone number, and agree to receive the verification call.');
  const phone=normalizeCallerNumber(input.phone);if(!phone)throw new BillingError('Enter your own phone number with its country code.');assertNotConfiguredNumber(phone);
