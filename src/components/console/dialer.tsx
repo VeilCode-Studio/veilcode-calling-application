@@ -6,13 +6,12 @@ import {CallQualityNotice} from "@/components/console/call-quality-notice";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 import { useEffect, useRef, useState } from "react";
 import type { Call, Device as TwilioDevice } from "@twilio/voice-sdk";
-import { Mic, MicOff, Phone, PhoneOff, Volume2 } from "lucide-react";
+import { ArrowRight, Delete, Mic, MicOff, Phone, PhoneOff, Settings2, Volume2 } from "lucide-react";
 import { CountrySelector } from "@/components/console/country-selector";
 import { CallerIdSelector } from "@/components/console/caller-id-selector";
 import { RecordingControls } from "@/components/console/recording-controls";
@@ -27,7 +26,8 @@ import {Checkbox} from '@/components/ui/checkbox';
 import {PaidCallStatus} from '@/components/console/paid-call-status';
 
 type CallState = "idle" | "preparing" | "dialing" | "connected" | "ended" | "error";
-const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "+", "0", "⌫"] as const;
+const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "+", "0", "delete"] as const;
+const keypadLetters:Record<string,string>={"2":"ABC","3":"DEF","4":"GHI","5":"JKL","6":"MNO","7":"PQRS","8":"TUV","9":"WXYZ"};
 const callMoney=(micro:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:6}).format(micro/1000000);
 const stateLabel: Record<CallState, string> = {
   idle: "READY TO DIAL", preparing: "PREPARING CONNECTION", dialing: "CONNECTING CALL",
@@ -110,7 +110,7 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
 
   function changeDigit(digit: string) {
     if (isBusy) return;
-    if (digit === "⌫") setPhone((previous) => previous.slice(0, -1));
+    if (digit === "delete") setPhone((previous) => previous.slice(0, -1));
     else if (digit === "+") setPhone((previous) => previous.length ? previous : "+");
     else setPhone((previous) => previous + digit);
   }
@@ -353,8 +353,8 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
       <div className="terminal-heading"><div><div className="terminal-overline">OUTBOUND CALL</div><h2 id="dialer-title">Make a call<span>.</span></h2></div>
         <span className={`terminal-state terminal-state-${state}`}><span className="terminal-status-dot" />{configured ? stateLabel[state] : "SETUP REQUIRED"}</span>
       </div>
-      <CallerIdSelector callerIds={callerIds} value={fromNumber} disabled={!configured || isBusy} onChange={changeCallerId} />
-      <CountrySelector paid={paid} country={country} disabled={!configured || isBusy} onChange={changeCountry} />
+      <div className="terminal-identity-fields"><CallerIdSelector callerIds={callerIds} value={fromNumber} disabled={!configured || isBusy} onChange={changeCallerId} />
+      <CountrySelector paid={paid} country={country} disabled={!configured || isBusy} onChange={changeCountry} /></div>
       {initialContact && phone === initialContact.phone && country === initialContact.country && <p className="dialer-contact-name">Ready to call <strong>{initialContact.name}</strong>. Press Place call when you’re ready.</p>}
       <div className="terminal-number-caption">RECIPIENT PHONE NUMBER <span>{selectedCountry.prefix}</span></div>
       <Label className="terminal-number-field"><Phone size={23} strokeWidth={1.6}/><Input
@@ -364,24 +364,20 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
         <span>{country === "GB" ? "UK" : country}</span></Label>
       {!isBusy && <div className="terminal-keypad" aria-label="Phone keypad">
         {digits.map((digit) => <Button variant="ghost" type="button" key={digit} disabled={!configured || isBusy}
-          onClick={() => changeDigit(digit)} aria-label={digit === "⌫" ? "Delete last digit" : `Enter ${digit}`}>{digit}</Button>)}
+          onClick={() => changeDigit(digit)} aria-label={digit === "delete" ? "Delete last digit" : `Enter ${digit}`}><span className="keypad-digit">{digit==="delete"?<Delete size={21}/>:digit}</span>{keypadLetters[digit]&&<span className="keypad-letters">{keypadLetters[digit]}</span>}</Button>)}
       </div>}
       <div className="terminal-actions">
         {isBusy ? <Button variant="ghost" type="button" className="terminal-end" onClick={hangUp}><PhoneOff size={19}/> End call</Button>
           : <Button variant="ghost" type="button" className="terminal-call" onClick={() => void dial()} disabled={!configured || wrapUpBusy}>
-              <Phone size={19}/> Place call <span>→</span>
+              <Phone size={19}/> Place call <ArrowRight className="terminal-call-arrow" size={19}/>
             </Button>}
         {state === "connected" && <Button variant="ghost" type="button" className="terminal-mute" onClick={toggleMute} aria-label={muted ? "Unmute microphone" : "Mute microphone"}>{muted ? <MicOff size={19}/> : <Mic size={19}/>} {muted ? "Unmute" : "Mute"}</Button>}
+        {!isBusy&&<><Button variant="ghost" type="button" className="terminal-device-button" onClick={openAudioSettings} aria-label="Check microphone" title="Check microphone"><Mic size={20}/></Button><Button variant="ghost" type="button" className="terminal-device-button" onClick={openAudioSettings} aria-label="Audio settings" title="Audio settings"><Settings2 size={20}/></Button></>}
       </div>
-      <div className="terminal-feedback" role="status" aria-live="polite"><span><Volume2 size={16}/>{configured ? message : "Calling stays disabled until setup is complete."}</span><strong>{minutes}:{seconds}</strong></div>
+      <div className="terminal-feedback" role={state==="error"?"alert":"status"} aria-live={state==="error"?"assertive":"polite"}><span><Volume2 size={16}/>{configured ? message : "Calling stays disabled until setup is complete."}</span><strong>{minutes}:{seconds}</strong></div>
       {qualityCall&&<CallQualityNotice key={qualityEpoch} call={qualityCall}/>}
-      {!isBusy&&<Button variant="info-soft" size="sm" type="button" className="audio-settings-shortcut" onClick={openAudioSettings}><Mic size={15} aria-hidden="true"/>Audio settings &amp; checks</Button>}
       {callSid && <div className="terminal-call-reference">CALL REFERENCE <code>{callSid}</code></div>}
       {state === "connected" && callSid && <RecordingControls key={callSid} callSid={callSid} enabled={recordingEnabled}/>}
-      {!isBusy && <div className="recording-overview"><strong>{recordingEnabled ? "Call recording available" : "Call recording unavailable"}</strong>
-        <p>{recordingEnabled ? "After the recipient answers, confirm their consent and select Start recording. You can pause or stop at any time. Replay saved audio in the after-call review or in Call history." : "Recording must be enabled before you can capture a call. Existing recordings remain in Call history."}</p>
-        <Link href="/console/history" onClick={event=>{if (wrapUpDirty || wrapUpBusy) {event.preventDefault();setMessage("Save your call review before opening Call history.");}}}>Open Call history</Link>
-      </div>}
       {!configured && <div className="terminal-setup-note"><strong>Setup checklist</strong>
         <p>{setupIssues.length ? `Missing: ${setupIssues.join(", ")}` : "Enable TWILIO_CALLING_ENABLED=true after completing setup."}</p>
       </div>}
