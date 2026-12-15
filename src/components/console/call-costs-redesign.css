@@ -1,0 +1,106 @@
+/* Call costs: visual refresh only. Layout, copy tone and controls follow the supplied reference. */
+.workspace-shell .admin-workspace.cost-page{container:costpage/inline-size}
+
+/* Page heading */
+.workspace-shell .admin-workspace.cost-page .account-page-heading h1{font-size:40px;letter-spacing:-.03em;line-height:1.1}
+.workspace-shell .admin-workspace.cost-page .account-page-heading>div>p:last-child{font-size:15px;color:#5d6d64;margin-top:8px}
+
+/* Twilio account strip */
+.workspace-shell .admin-workspace.cost-page .twilio-account-section>.admin-section-heading{padding:12px 18px;background:#fff;border:1px solid #e1e8e5;border-radius:16px;box-shadow:0 1px 3px #16322710}
+.workspace-shell .admin-workspace.cost-page .twilio-account-section h2{font-size:17px;letter-spacing:-.01em}
+.workspace-shell .admin-workspace.cost-page .twilio-account-section .admin-review-toolbar [data-slot="select-trigger"]{height:44px;border-radius:12px;background:#fff;border-color:#dce2ea}
+
+/* Metric cards: icon tile beside label and value */
+.workspace-shell .admin-workspace.cost-page .twilio-account-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.workspace-shell .admin-workspace.cost-page .twilio-account-cards>[data-slot="card"]{position:relative;display:block;min-width:0;padding:20px 22px;gap:0;background:#fff;border:1px solid #e1e8e5;border-radius:18px;box-shadow:0 1px 3px #16322710;color:#101a2e}
+.workspace-shell .admin-workspace.cost-page .twilio-account-cards>.provider-balance-card{background:linear-gradient(135deg,#f4fbf7,#fff 70%);border-color:#d3e9dc}
+.workspace-shell .admin-workspace.cost-page .twilio-account-cards>[data-slot="card"] [data-slot="card-header"]{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:14px;row-gap:2px;align-items:center;padding:0}
+.workspace-shell .admin-workspace.cost-page .twilio-account-cards .billing-summary-icon{display:grid!important;grid-row:1/span 2;place-items:center;width:52px;height:52px;margin:0;border-radius:14px;background:#e6f6ee;color:#1f8a64}
+.workspace-shell .admin-workspace.cost-page .twilio-account-cards .billing-summary-icon svg{width:26px;height:26px}
+.workspace-shell .admin-workspace.cost-page .twilio-account-cards .provider-usage-card .billing-summary-icon{background:#e8f0ff;color:#3367c9}
+.workspace-shell .admin-workspace.cost-page .twilio-account-cards .storage-card .billing-summary-icon{background:#eeeeff;color:#4b4fc4}
+.workspace-shell .admin-workspace.cost-page .twilio-account-cards [data-slot="card-description"]{grid-column:2;padding-right:26px;font-size:14px;font-weight:500;letter-spacing:0;text-transform:none;color:#4a5568;line-height:1.35}
+.workspace-shell .admin-workspace.cost-page .twilio-account-cards [data-slot="card-title"]{grid-column:2;margin:0;font-size:clamp(22px,2.1vw,30px);font-weight:700;letter-spacing:-.03em;line-height:1.15;color:#0f1a2c;overflow-wrap:normal}
+.workspace-shell .admin-workspace.cost-page .twilio-account-cards .provider-balance-card [data-slot="card-title"]{color:#0f1a2c}
+.workspace-shell .admin-workspace.cost-page .twilio-account-cards .provider-balance-card [data-slot="card-description"]{color:#4a5568}
+
+/* Info hints on cards and rate fields collapse to an icon; the text stays for assistive tech. */
+.workspace-shell .admin-workspace.cost-page .twilio-account-cards>[data-slot="card"]>[data-slot="card-content"]{position:absolute;top:14px;right:14px;padding:0}
+.workspace-shell .admin-workspace.cost-page .twilio-account-cards .account-help-label,
+.workspace-shell .admin-workspace.cost-page .admin-field-label .account-help-label{display:inline-grid!important;place-items:center;width:24px;height:24px;min-height:24px!important;padding:0!important;gap:0;font-size:0!important;color:#7b8794!important;background:transparent!important;border:0!important;border-radius:999px!important}
+.workspace-shell .admin-workspace.cost-page .twilio-account-cards .account-help-label svg,
+.workspace-shell .admin-workspace.cost-page .admin-field-label .account-help-label svg{width:16px;height:16px}
+.workspace-shell .admin-workspace.cost-page .twilio-account-cards .account-help-label:hover,
+.workspace-shell .admin-workspace.cost-page .admin-field-label .account-help-label:hover{background:#eef2f0!important;color:#2f4a3d!important}
+
+/* Section tabs */
+.workspace-shell .admin-workspace.cost-page .admin-cost-tabs>[data-slot="tabs-list"]{gap:36px;padding:0;height:auto;border-bottom:1px solid #dfe6e2}
+.workspace-shell .admin-workspace.cost-page .admin-cost-tabs>[data-slot="tabs-list"] [data-slot="tabs-trigger"]{height:auto;gap:10px;padding:14px 4px;font-size:15px;font-weight:500;color:#5d6b78;border-radius:0}
+.workspace-shell .admin-workspace.cost-page .admin-cost-tabs>[data-slot="tabs-list"] [data-slot="tabs-trigger"][data-state="active"]{color:#0b5d42;font-weight:650}
+.workspace-shell .admin-workspace.cost-page .admin-cost-tabs>[data-slot="tabs-list"] [data-slot="tabs-trigger"]:after{bottom:-1px;height:3px;border-radius:3px;background:#1f8a64!important}
+.workspace-shell .admin-workspace.cost-page .admin-cost-tabs>[data-slot="tabs-list"] [data-slot="tabs-trigger"] svg{width:20px;height:20px}
+
+/* Period and sync controls */
+.workspace-shell .admin-workspace.cost-page .cost-toolbar{padding:14px 18px;background:#fff;border:1px solid #e1e8e5;border-radius:16px;box-shadow:0 1px 3px #16322708}
+.workspace-shell .admin-workspace.cost-page .cost-toolbar [data-slot="select-trigger"]{height:44px;border-radius:12px;background:#fff;border-color:#dce2ea}
+.workspace-shell .admin-workspace.cost-page .cost-actions button{height:44px;border-radius:12px;padding-inline:18px;font-weight:600}
+
+/* Draft calling rates */
+.workspace-shell .admin-workspace.cost-page .admin-rate-drafts>[data-slot="card"]{padding:28px;gap:24px;background:#fff;border:1px solid #e1e8e5;border-radius:20px;box-shadow:0 1px 3px #16322710}
+.workspace-shell .admin-workspace.cost-page .admin-rate-drafts h2{gap:14px;font-size:20px;letter-spacing:-.02em}
+.workspace-shell .admin-workspace.cost-page .draft-title-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:#e6f6ee;color:#1f8a64}
+.workspace-shell .admin-workspace.cost-page .admin-rate-drafts [role="group"]{padding:18px 20px;background:#fff;border:1px solid #e1e8e5;border-radius:16px;box-shadow:0 1px 2px #1632270d}
+.workspace-shell .admin-workspace.cost-page .admin-rate-drafts [role="group"] h3{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:650;letter-spacing:-.01em}
+.workspace-shell .admin-workspace.cost-page .admin-rate-drafts [role="group"] h3 svg{flex:none;width:28px;height:20px;border-radius:3px;box-shadow:0 0 0 1px #172d4020}
+.workspace-shell .admin-workspace.cost-page .admin-field-label label{font-size:13px;font-weight:500;color:#4a5568}
+.workspace-shell .admin-workspace.cost-page .admin-rate-drafts input{height:46px;min-height:46px;padding-inline:14px;font-size:15px;border:1px solid #dce2ea;border-radius:10px;background:#fff!important}
+.workspace-shell .admin-workspace.cost-page .admin-rate-drafts input:focus-visible{border-color:#3c8c68;box-shadow:0 0 0 3px #3c8c6830}
+.workspace-shell .admin-workspace.cost-page .admin-draft-actions{gap:12px;padding-top:22px;border-top:1px solid #e5ece7}
+.workspace-shell .admin-workspace.cost-page .admin-draft-actions>button{height:46px;gap:8px;padding-inline:20px;border-radius:12px;font-weight:600}
+.workspace-shell .admin-workspace.cost-page .admin-draft-actions>button:first-child:not(:disabled){background:linear-gradient(135deg,#175a47,#064d39);color:#fff}
+.workspace-shell .admin-workspace.cost-page .admin-draft-actions>button:nth-child(2){background:#f6f8f7;border-color:#dce2ea;color:#2f3b4a}
+.workspace-shell .admin-workspace.cost-page .admin-draft-actions>.number-hint{margin-left:4px;color:#6a7584}
+
+/* Usage and charges */
+.workspace-shell .admin-workspace.cost-page .cost-overview{gap:16px}
+.workspace-shell .admin-workspace.cost-page .cost-overview>[data-slot="card"]{padding:22px;background:#fff;border:1px solid #e1e8e5;border-radius:18px;box-shadow:0 1px 3px #16322710}
+.workspace-shell .admin-workspace.cost-page .cost-overview [data-slot="card-description"]{font-size:12px;font-weight:600;letter-spacing:.06em;color:#5b6b78}
+.workspace-shell .admin-workspace.cost-page .cost-overview [data-slot="card-title"]{font-size:30px;font-weight:700;letter-spacing:-.03em}
+.workspace-shell .admin-workspace.cost-page .cost-ledger[data-slot="card"]{padding:0;gap:0;overflow:hidden;background:#fff;border:1px solid #e1e8e5;border-radius:20px;box-shadow:0 1px 3px #16322710}
+.workspace-shell .admin-workspace.cost-page .cost-ledger>[data-slot="card-header"]{padding:24px 26px 16px}
+.workspace-shell .admin-workspace.cost-page .cost-ledger>[data-slot="card-content"]{padding:0}
+.workspace-shell .admin-workspace.cost-page .cost-ledger [data-slot="table-head"]{height:48px;padding:12px 18px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#637086;background:#f6f8f7;border-block:1px solid #e3eae6}
+.workspace-shell .admin-workspace.cost-page .cost-ledger [data-slot="table-cell"]{padding:18px;vertical-align:top;border-color:#edf1ee}
+.workspace-shell .admin-workspace.cost-page .cost-ledger [data-slot="table-body"] [data-slot="table-row"]:hover{background:#fafcfb}
+.workspace-shell .admin-workspace.cost-page .cost-ledger [data-slot="table-caption"]{padding:14px 18px;font-size:11px;color:#6a7584}
+
+/* Content width: four cards when there is room, two otherwise. The sidebar is accounted for. */
+@container costpage (max-width:1000px){
+  .workspace-shell .admin-workspace.cost-page .twilio-account-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container costpage (max-width:640px){
+  .workspace-shell .admin-workspace.cost-page .twilio-account-cards{gap:12px}
+  .workspace-shell .admin-workspace.cost-page .twilio-account-cards>[data-slot="card"]{padding:14px}
+  .workspace-shell .admin-workspace.cost-page .twilio-account-cards>[data-slot="card"] [data-slot="card-header"]{grid-template-columns:40px minmax(0,1fr);column-gap:10px}
+  .workspace-shell .admin-workspace.cost-page .twilio-account-cards .billing-summary-icon{width:40px;height:40px;border-radius:12px}
+  .workspace-shell .admin-workspace.cost-page .twilio-account-cards .billing-summary-icon svg{width:22px;height:22px}
+  .workspace-shell .admin-workspace.cost-page .twilio-account-cards [data-slot="card-description"]{font-size:12px;padding-right:20px}
+  .workspace-shell .admin-workspace.cost-page .twilio-account-cards [data-slot="card-title"]{font-size:20px}
+  .workspace-shell .admin-workspace.cost-page .twilio-account-cards>[data-slot="card"]>[data-slot="card-content"]{top:8px;right:8px}
+}
+@media(max-width:767px){
+  .workspace-shell .admin-workspace.cost-page .account-page-heading h1{font-size:32px}
+  .workspace-shell .admin-workspace.cost-page .admin-cost-tabs>[data-slot="tabs-list"]{gap:18px;overflow-x:auto}
+  .workspace-shell .admin-workspace.cost-page .admin-cost-tabs>[data-slot="tabs-list"] [data-slot="tabs-trigger"]{font-size:14px;padding-inline:2px}
+  .workspace-shell .admin-workspace.cost-page .admin-rate-drafts>[data-slot="card"]{padding:18px}
+}
+
+/* Info pills: closer under the title, spaced apart when side by side. */
+.workspace-shell .admin-workspace.cost-page .admin-rate-drafts>[data-slot="card"]{gap:12px}
+.workspace-shell .admin-workspace.cost-page .admin-rate-drafts [data-slot="card-content"]>.account-help-label{margin-right:10px}
+
+/* Switching calling numbers: visible loading state in place of the vanished content. */
+.workspace-shell .admin-workspace.cost-page .draft-loading{display:flex;align-items:center;gap:10px;padding:12px 16px;width:fit-content;max-width:100%;font-size:13px;font-weight:500;color:#2f5d49;background:#eef7f2;border:1px solid #d3e9dc;border-radius:12px}
+.workspace-shell .admin-workspace.cost-page .draft-loading svg{flex:none;color:#1f8a64}
+.workspace-shell .admin-workspace.cost-page .draft-loading-card{display:grid;gap:14px;padding:18px 20px;background:#fff;border:1px solid #e1e8e5;border-radius:16px}
+@media(prefers-reduced-motion:reduce){.workspace-shell .admin-workspace.cost-page .draft-loading svg{animation:none}}

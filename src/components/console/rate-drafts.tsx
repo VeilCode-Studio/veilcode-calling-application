@@ -2,7 +2,9 @@
 import {useEffect,useRef,useState} from 'react';
 import {Accordion,AccordionItem,AccordionTrigger,AccordionContent} from '@/components/ui/accordion';
 import {InfoHint} from './info-hint';
-import {Tag} from 'lucide-react';
+import {Loader2,Save,Tag} from 'lucide-react';
+import {Skeleton} from '@/components/ui/skeleton';
+import {CountryFlag} from './country-flag';
 import {Button} from '@/components/ui/button';
 import {Card,CardHeader,CardTitle,CardDescription,CardContent} from '@/components/ui/card';
 import {Alert,AlertDescription} from '@/components/ui/alert';
@@ -53,17 +55,18 @@ export function RateDrafts({range,refreshKey}:{range:CostRange;refreshKey:number
     finally{working.current=false;setSaving(false);setReload(value=>value+1);}
   }
   const matching=view&&(!from||view.from===from),sampleReady=matching&&!loading&&!loadError&&view.range===range;
-  return <section className="admin-rate-drafts" aria-labelledby="draft-rates-title"><Card><CardHeader><CardTitle><h2 id="draft-rates-title"><Tag size={22}/>Draft calling rates</h2></CardTitle><CardDescription><InfoHint label="Private draft rates">Try USD prices against observed Twilio costs for your calling number. Drafts are private and never used to charge a customer.</InfoHint></CardDescription>{view&&!!view.callers.length&&<div className="max-w-lg space-y-2"><Label htmlFor="draft-caller">Calling number for this draft</Label><Select value={from??view.from} disabled={dirty||saving||loading} onValueChange={value=>{setFrom(value);setSaveError('');setNotice('');}}><SelectTrigger id="draft-caller"><SelectValue/></SelectTrigger><SelectContent>{view.callers.map(caller=><SelectItem key={caller.number} value={caller.number}>{caller.label} · {caller.number}</SelectItem>)}</SelectContent></Select>{dirty&&<p className="number-hint">Save or discard changes before switching calling numbers.</p>}</div>}</CardHeader><CardContent className="space-y-5">
+  return <section className="admin-rate-drafts" aria-labelledby="draft-rates-title"><Card><CardHeader><CardTitle><h2 id="draft-rates-title"><span className="draft-title-icon"><Tag size={22}/></span>Draft calling rates</h2></CardTitle><CardDescription><InfoHint label="Private draft rates">Try USD prices against observed Twilio costs for your calling number. Drafts are private and never used to charge a customer.</InfoHint></CardDescription>{view&&!!view.callers.length&&<div className="max-w-lg space-y-2"><Label htmlFor="draft-caller">Calling number for this draft</Label><Select value={from??view.from} disabled={dirty||saving||loading} onValueChange={value=>{setFrom(value);setSaveError('');setNotice('');}}><SelectTrigger id="draft-caller"><SelectValue/></SelectTrigger><SelectContent>{view.callers.map(caller=><SelectItem key={caller.number} value={caller.number}>{caller.label} · {caller.number}</SelectItem>)}</SelectContent></Select>{dirty&&<p className="number-hint">Save or discard changes before switching calling numbers.</p>}</div>}</CardHeader><CardContent className="space-y-5">
 
     {loadError&&<Alert variant="destructive"><AlertDescription>{loadError}<Button variant="outline" size="sm" onClick={()=>setReload(value=>value+1)} disabled={saving}>Retry draft load</Button></AlertDescription></Alert>}
-    {loading&&<p role="status" className="number-hint">Loading draft rates and observed costs…</p>}
+    {loading&&<div role="status" className="draft-loading"><Loader2 size={18} className="animate-spin" aria-hidden="true"/><span>{from&&!matching?'Loading rates for the selected calling number…':'Loading draft rates and observed costs…'}</span></div>}
+    {loading&&!matching&&<div className="grid gap-4 md:grid-cols-2" aria-hidden="true">{draftRoutes.map(({key})=><div key={key} className="draft-loading-card"><Skeleton className="h-5 w-40"/><div className="grid grid-cols-2 gap-3"><Skeleton className="h-12"/><Skeleton className="h-12"/></div><Skeleton className="h-3 w-48"/></div>)}</div>}
     {matching&&!view.callers.length&&<p>Add an active calling number in Phone numbers before drafting rates.</p>}
     {matching&&!!view.callers.length&&<>
       <InfoHint label="How rates are calculated">Prices round connected seconds up to whole minutes for each call, plus the attempt fee. Blank per-minute rates are unset. The attempt fee is charged per attempt, including unanswered calls.</InfoHint>
       <div className="grid gap-4 md:grid-cols-2">{draftRoutes.map(({key,label})=>{
         let price;try{if(fields[key].perMinute.trim())price={rateMicro:draftDollarMicro(fields[key].perMinute.trim()),feeMicro:draftDollarMicro(fields[key].attempt.trim()||'0',true)};}catch{}
         const coverage=sampleReady?rateCoverage(view.sample.observations,key,price):null;
-        return <div key={key} role="group" aria-label={label} className="min-w-0 space-y-3 rounded-lg border p-4"><h3 className="font-semibold">{label}</h3><div className="grid grid-cols-2 gap-3">
+        return <div key={key} role="group" aria-label={label} className="min-w-0 space-y-3 rounded-lg border p-4"><h3 className="font-semibold"><CountryFlag country={key.slice(0,2)}/>{label}</h3><div className="grid grid-cols-2 gap-3">
           <div className="space-y-2"><div className="admin-field-label"><Label htmlFor={`draft-minute-${key}`}>USD / minute</Label><InfoHint label="Minute rate">Charge for each started connected minute. This private draft does not change published prices.</InfoHint></div><Input id={`draft-minute-${key}`} inputMode="decimal" maxLength={12} value={fields[key].perMinute} placeholder="Not set" disabled={saving||loading} onChange={event=>edit(key,'perMinute',event.target.value)}/></div>
           <div className="space-y-2"><div className="admin-field-label"><Label htmlFor={`draft-attempt-${key}`}>USD / attempt</Label><InfoHint label="Attempt fee">One-time charge per attempted call, including unanswered calls. This private draft does not change published prices.</InfoHint></div><Input id={`draft-attempt-${key}`} inputMode="decimal" maxLength={12} value={fields[key].attempt} disabled={saving||loading} onChange={event=>edit(key,'attempt',event.target.value)}/></div>
         </div>
@@ -77,7 +80,7 @@ export function RateDrafts({range,refreshKey}:{range:CostRange;refreshKey:number
       </div>;})}</div>
       {sampleReady&&<InfoHint label={`Sample coverage: ${view.sample.observations.length} / ${view.sample.examined} calls`}>Compared {view.sample.observations.length} of {view.sample.examined} saved calls from {view.sample.startDate} to {view.sample.endDate} UTC{view.sample.hasMore?' · Latest 100; older calls exist':''}. Excluded: {view.sample.excluded.incomplete} incomplete or stale costs, {view.sample.excluded.currency} non-USD, {view.sample.excluded.route} unsupported routes, {view.sample.excluded.duration} unavailable or inconsistent durations. Use Sync costs above to refresh provider prices.</InfoHint>}
       <InfoHint label="Comparison exclusions">This comparison uses historical browser, telephone and recording creation costs. Payment fees, number rental, recording storage, taxes, other add-ons and subscription income are outside the calculation.</InfoHint>
-      {saveError&&<p role="alert" className="number-error">{saveError}</p>}<div className="admin-draft-actions" data-dirty={dirty}><Button disabled={!dirty||saving||loading} onClick={()=>void save()}>{saving?'Saving…':'Save draft rates'}</Button><Button variant="outline" disabled={!dirty||saving} onClick={discard}>Discard changes</Button><span className="number-hint">{base.updatedAt?`Saved ${new Date(base.updatedAt).toLocaleString()}`:'No saved draft for this number.'}</span></div>
+      {saveError&&<p role="alert" className="number-error">{saveError}</p>}<div className="admin-draft-actions" data-dirty={dirty}><Button disabled={!dirty||saving||loading} onClick={()=>void save()}><Save size={16} aria-hidden="true"/>{saving?'Saving…':'Save draft rates'}</Button><Button variant="outline" disabled={!dirty||saving} onClick={discard}>Discard changes</Button><span className="number-hint">{base.updatedAt?`Saved ${new Date(base.updatedAt).toLocaleString()}`:'No saved draft for this number.'}</span></div>
       <p role="status" className="number-hint">{notice}</p>
     </>}
   </CardContent></Card></section>;
