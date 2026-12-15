@@ -10,8 +10,9 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Input } from '@/components/ui/input';
 import './history-workspace.css';
+import {WorkspaceMetric} from './workspace-metric';
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, CalendarDays, Check, Clock3, Headphones, Phone, PhoneIncoming, PhoneOutgoing, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, Headphones, Phone, PhoneIncoming, PhoneOutgoing, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { CallReviewPanel } from "@/components/console/call-review-panel";
 import type { CallReview } from "@/lib/review-types";
 
@@ -77,9 +78,9 @@ export function HistoryWorkspace({ configured,initialCall,initialError,initialVi
   function chooseCall(sid:string){if(dirty&&sid!==selected){setPendingCall(sid);return;}setSelected(sid);setMobileDetail(true);}
   async function syncCalls(){setSyncing(true);setError('');try{const response=await fetch('/api/voice/history/sync',{method:'POST'});const data=await response.json();if(!response.ok)throw Error(data.error||'Sync failed.');await load();}catch(issue){setError(issue instanceof Error?issue.message:'Sync failed.');}finally{setSyncing(false);}}
   return <div className="history-page history-redesign shell" data-mobile-detail={mobileDetail}>
-    <header className="history-hero"><svg className="history-hero-wave" viewBox="0 0 650 200" fill="none" aria-hidden="true">{Array.from({length:22},(_,index)=><path key={index} d={`M0 ${160+index*2} C170 ${210-index*3},180 ${-30+index*4},335 ${70+index*3} S500 ${170-index*2},650 ${index*3}`} stroke="currentColor" strokeWidth="1"/>)}</svg><div className="history-hero-copy"><p className="history-kicker">YOUR CONVERSATIONS, IN FOCUS</p><h1>Call history</h1><p>Listen back, review quality, and make the next conversation better.</p></div>
-      <div className="history-stats" aria-label="Statistics for loaded calls">{[{label:'Total calls',value:items.length,icon:Phone,tone:'blue'},{label:'Completed',value:completed,icon:Check,tone:'green'},{label:'Failed / unanswered',value:failedCount,icon:X,tone:'red'},{label:'Avg. duration',value:`${Math.floor(average/60)}m ${average%60}s`,icon:Clock3,tone:'blue'}].map(metric=><div className={`history-stat history-stat-${metric.tone}`} key={metric.label}><span className="history-stat-icon"><metric.icon size={18}/></span><strong>{loading?'--':metric.value}</strong><span>{metric.label}</span></div>)}</div>
+    <header className="history-hero"><svg className="history-hero-wave" viewBox="0 0 1000 240" fill="none" aria-hidden="true">{Array.from({length:22},(_,index)=><path key={index} d={`M0 ${210-index*2} C160 ${170-index*3},160 ${5+index*2},330 ${105+index*2} S510 ${230-index*2},660 ${80+index*2} S820 ${115+index*2},1000 ${55+index*2}`} stroke="currentColor" strokeWidth="1"/>)}</svg><div className="history-hero-copy"><p className="history-kicker">YOUR CONVERSATIONS, IN FOCUS</p><h1>Call history</h1><p>Listen back, review quality, and make the next conversation better.</p></div>
     </header>
+    <section className="history-stats" aria-label="Statistics for loaded calls">{[{label:'Total calls',value:items.length,icon:Phone,tone:'blue',detail:'All loaded calls'},{label:'Completed',value:completed,icon:CheckCircle2,tone:'green',detail:items.length?`${Math.round(completed/items.length*100)}% completion rate`:'No completed calls yet'},{label:'Failed / unanswered',value:failedCount,icon:X,tone:'red',detail:items.length?`${Math.round(failedCount/items.length*100)}% of loaded calls`:'No failed calls yet'},{label:'Avg. duration',value:connected.length?`${Math.floor(average/60)}m ${average%60}s`:'--',icon:Clock3,tone:'violet',detail:'Per completed call'}].map(metric=><WorkspaceMetric key={metric.label} label={metric.label} value={loading?'--':metric.value} icon={<metric.icon/>} footer={metric.detail} tone={metric.tone}/>)}</section>
     {error&&<p className="review-message" role="alert">{error}</p>}
     <div className="history-grid">
       <aside className="history-browser" aria-label="Call history">
