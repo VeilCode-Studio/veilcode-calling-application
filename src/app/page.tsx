@@ -9,6 +9,7 @@ import { PricingSection } from "@/components/landing/pricing-section";
 import { PrivacySection } from "@/components/landing/privacy-section";
 import { FaqSection } from "@/components/landing/faq-section";
 import { CtaSection } from "@/components/landing/cta-section";
+import { StickyCta } from "@/components/landing/sticky-cta";
 import { SiteFooter } from "@/components/landing/site-footer";
 
 export default function HomePage() {
@@ -28,6 +29,7 @@ export default function HomePage() {
         <CtaSection />
       </main>
       <SiteFooter />
+      <StickyCta />
     </div>
   );
 }
