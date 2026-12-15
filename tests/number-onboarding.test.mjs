@@ -93,7 +93,7 @@ test("Voice tokens are denied before JWT creation when an approved operator has 
 
 test("setup and admin reads reject absent or insufficient sessions before touching storage",async()=>{
   for(const [path,status] of [["../src/app/api/onboarding/route.ts",401],["../src/app/api/onboarding/admin/route.ts",403]]){
-    const handlers=loadModule(path,{"@/lib/launch-controls":{launchControls:async()=>({new_numbers:false}),requireLaunchFeature:async()=>{}},"@/lib/billing-auth":{},"@/lib/request-quota":{requestQuota:async()=>null},"@/lib/number-access":{numberOperator:async()=>json({error:"Denied"},status)},
+    const handlers=loadModule(path,{'@/lib/account-status':{suspendedResponse:async()=>null},"@/lib/launch-controls":{launchControls:async()=>({new_numbers:false}),requireLaunchFeature:async()=>{}},"@/lib/billing-auth":{},"@/lib/request-quota":{requestQuota:async()=>null},"@/lib/number-access":{numberOperator:async()=>json({error:"Denied"},status)},
       "@/lib/number-store":{},"@/lib/caller-ids":{},"@/lib/access":{},"@/lib/number-service":{},"@/lib/voice-responses":{voiceJson:json}});
     assert.equal((await handlers.GET(request())).status,status);
   }
@@ -101,7 +101,7 @@ test("setup and admin reads reject absent or insufficient sessions before touchi
 
 function route(path,{operator={userId:"user_customer"},body=profile,store={},service={}}={}){
   const events=[];const base=access();
-  const handlers=loadModule(path,{"@/lib/launch-controls":{launchControls:async()=>({new_numbers:false}),requireLaunchFeature:async()=>{}},"@/lib/billing-auth":{},"@/lib/request-quota":{requestQuota:async()=>null},"@/lib/number-access":{...base,numberOperator:async(req,admin)=>{events.push(["auth",!!req,!!admin]);return operator;},
+  const handlers=loadModule(path,{'@/lib/account-status':{suspendedResponse:async()=>null},"@/lib/launch-controls":{launchControls:async()=>({new_numbers:false}),requireLaunchFeature:async()=>{}},"@/lib/billing-auth":{},"@/lib/request-quota":{requestQuota:async()=>null},"@/lib/number-access":{...base,numberOperator:async(req,admin)=>{events.push(["auth",!!req,!!admin]);return operator;},
     numberBody:async()=>{events.push("body");return body;}},"@/lib/number-validation":validation,"@/lib/number-store":store,
     "@/lib/number-service":service,"@/lib/voice-responses":{voiceJson:json}});
   return {module:handlers,events};

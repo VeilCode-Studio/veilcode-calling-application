@@ -57,7 +57,7 @@ test('trial funding requires live unrestricted wallet and unexpired grant; paid 
 });
 test('onboarding mutation APIs authenticate before quota, body or business logic',async()=>{
  for(const name of ['start','trial']){
-  const route=loadModule(`../src/app/api/onboarding/${name}/route.ts`,{'@/lib/number-access':{numberOperator:async()=>new Response(null,{status:401})},'@/lib/billing-auth':{},'@/lib/voice-responses':{},'@/lib/self-service':{},'@/lib/request-quota':{}});
+  const route=loadModule(`../src/app/api/onboarding/${name}/route.ts`,{'@/lib/account-status':{suspendedResponse:async()=>null},'@/lib/number-access':{numberOperator:async()=>new Response(null,{status:401})},'@/lib/billing-auth':{},'@/lib/voice-responses':{},'@/lib/self-service':{},'@/lib/request-quota':{}});
   assert.equal((await route.POST(new Request('https://example.invalid',{method:'POST'}))).status,401);
  }
 });

@@ -1,0 +1,113 @@
+/* Onboarding refresh: numbered journey panel, cleaner step card, plan strip and footer. */
+.signup-page .signup-onboarding{padding-block:28px 22px}
+
+/* Journey panel */
+.signup-page .onboard-layout{grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:30px}
+.signup-page .onboard-journey{padding:34px 20px 28px;border-radius:24px;background:linear-gradient(160deg,#145a43,#0e4636 60%,#0b3d2e)}
+.signup-page .onboard-journey-heading{display:block;padding:0 14px 26px}
+.signup-page .onboard-journey-heading h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.2;color:#fff}
+.signup-page .onboard-journey-heading p{margin:10px 0 0;font-size:15px;line-height:1.55;color:#cfe3d6}
+.signup-page .onboard-journey ol{gap:6px}
+.signup-page .onboard-journey li{gap:16px;padding:16px 14px;border-radius:14px}
+.signup-page .onboard-journey li strong{font-size:16px;font-weight:650;color:#fff}
+.signup-page .onboard-journey li p{margin-top:3px;font-size:14px;color:#c4d9cb}
+.signup-page .onboard-journey li[data-active=true]{background:#f1f6f1;box-shadow:0 4px 14px #06241a30}
+.signup-page .onboard-journey li[data-active=true] strong{color:#123b2d}
+.signup-page .onboard-journey li[data-active=true] p{font-size:13px;color:#587064}
+.signup-page .onboard-journey li[data-active=true]>svg{color:#294c3b}
+.signup-page .onboard-step-icon{width:38px;height:38px;font-size:16px;font-weight:600;color:#e9f4ec;background:transparent;border:1.5px solid #ffffff59;border-radius:50%}
+.signup-page .onboard-journey li[data-active=true] .onboard-step-icon{color:#176b49;background:#d4efe1;border-color:transparent}
+.signup-page .onboard-journey li[data-done=true] .onboard-step-icon{color:#0f4636;background:#a9e1c3;border-color:transparent}
+.signup-page .onboard-journey-points{list-style:none;display:grid;gap:18px;margin:26px 14px 0;padding:26px 0 0;border-top:1px solid #ffffff26}
+.signup-page .onboard-journey-points li{display:flex;align-items:center;gap:16px;font-size:14px;line-height:1.4;color:#e0eee5}
+.signup-page .onboard-journey-points svg{flex:none;color:#d6eadc}
+
+/* Step card */
+.signup-page .onboard-main-card{border-radius:22px;box-shadow:0 4px 20px #223e2f0a}
+.signup-page .onboard-main-card>[data-slot=card-header]{padding:30px 34px 6px;border-bottom:0;gap:8px}
+.signup-page .onboard-main-card>[data-slot=card-content]{padding:18px 34px 32px}
+.signup-page .onboard-step-pill{align-self:flex-start;width:fit-content;padding:5px 14px;font-size:13px;font-weight:600;color:#166848;background:#d8f2e5;border:0;border-radius:999px}
+.signup-page .onboard-main-card [data-slot=card-title]{margin-top:6px;font-size:clamp(28px,2.6vw,36px);font-weight:750;letter-spacing:-.04em;line-height:1.2}
+.signup-page .onboard-main-card [data-slot=card-header]>p{max-width:none;font-size:16px;line-height:1.6;color:#5f7268}
+.signup-page .onboard-form{gap:22px 28px}
+.signup-page .onboard-field{gap:10px}
+.signup-page .onboard-field [data-slot=label]{font-size:14px;font-weight:600;color:#1f2f27}
+.signup-page .onboard-field [data-slot=input],.signup-page .onboard-field [data-slot=select-trigger]{min-height:50px;font-size:15px;border:1px solid #d4dde6;border-radius:12px;box-shadow:0 1px 2px #1c352808;color:#1f2f27}
+.signup-page .onboard-field [data-slot=select-trigger]{gap:12px;padding-inline:16px}
+.signup-page .onboard-field [data-slot=select-trigger]>svg:first-child{flex:none;color:#7b8f84}
+.signup-page .onboard-phone-input>svg{top:16px;left:16px;color:#7b8f84}
+.signup-page .onboard-phone-input [data-slot=input]{padding-left:48px}
+.signup-page .onboard-field-hint{font-size:13px;line-height:1.6;color:#6f8076}
+.signup-page .onboard-check-row [data-slot=label]{font-size:15px;line-height:1.6;color:#26362e}
+.signup-page .onboard-check-row [data-slot=checkbox]{width:22px;height:22px;border-radius:6px}
+.signup-page .onboard-submit-row{gap:22px;padding-top:2px}
+.signup-page .onboard-submit-row>[data-slot=button],.signup-page .onboard-main-card>[data-slot=card-content]>[data-slot=button]{min-height:52px;padding-inline:30px;gap:10px;font-size:16px;font-weight:650;color:#fff;background:linear-gradient(135deg,#175a47,#064d39);border:0;border-radius:12px;box-shadow:0 4px 12px #0b4a3433}
+.signup-page .onboard-submit-row>[data-slot=button]:hover:not(:disabled),.signup-page .onboard-main-card>[data-slot=card-content]>[data-slot=button]:hover:not(:disabled){background:linear-gradient(135deg,#1c6652,#085541)}
+.signup-page .onboard-submit-row>[data-slot=button]:disabled,.signup-page .onboard-main-card>[data-slot=card-content]>[data-slot=button]:disabled{opacity:.5;box-shadow:none}
+.signup-page .onboard-submit-row>span{gap:8px;font-size:14px;color:#6f8076}
+
+/* Attention banner */
+.signup-page .onboard-attention{align-items:center;gap:18px;padding:20px 26px;border-radius:18px;background:linear-gradient(110deg,#fdeeea,#fff4f1);border:1px solid #f3d3ca;color:#7b3a2a}
+.signup-page .onboard-attention>svg{flex:none;margin:0;color:#c4552f}
+.signup-page .onboard-attention>div{flex:1;min-width:0}
+.signup-page .onboard-attention strong{display:block;font-size:18px;font-weight:700;color:#5f2217}
+.signup-page .onboard-attention p{margin:4px 0 0;font-size:15px;line-height:1.5;color:#7b3a2a}
+.signup-page .onboard-banner-action{display:inline-flex;align-items:center;flex:none;gap:10px;padding:12px 22px;font-size:15px;font-weight:650;color:#3a2a22;text-decoration:none;background:#fff;border:1px solid #ecd3cb;border-radius:12px;box-shadow:0 1px 3px #6b2a1a14}
+.signup-page .onboard-banner-action:hover{background:#fff8f6}
+
+/* Plan strip */
+.signup-page .onboard-plan-card{border-radius:20px;background:#f0f6f1;border:1px solid #dbe8de}
+.signup-page .onboard-plan-card>[data-slot=card-content]{gap:28px;padding:22px 28px;flex-wrap:nowrap}
+.signup-page .onboard-plan-card [data-slot=card-content]>div{flex:1 1 auto;align-items:center;gap:18px;min-width:0}
+.signup-page .onboard-plan-icon{width:62px;height:62px;border-radius:16px;color:#1f8a64;background:#dcefe3}
+.signup-page .onboard-plan-icon svg{width:28px;height:28px}
+.signup-page .onboard-plan-eyebrow{font-size:11px;font-weight:650;letter-spacing:.1em;color:#3f5a4c}
+.signup-page .onboard-plan-card h2{margin:6px 0 4px;font-size:21px;font-weight:700;letter-spacing:-.025em;color:#101f18}
+.signup-page .onboard-plan-card p{font-size:15px;color:#4d6258}
+.signup-page .onboard-plan-card p strong{color:#1c3a2b}
+.signup-page .onboard-plan-card p>span{display:inline;margin:0;font-size:inherit}
+.signup-page .onboard-plan-points{list-style:none;display:grid;gap:8px;margin:0;padding:0 0 0 30px;border-left:1px solid #d5e3d9}
+.signup-page .onboard-plan-points li{display:flex;align-items:center;gap:12px;font-size:14px;color:#33463c;white-space:nowrap}
+.signup-page .onboard-plan-points svg{flex:none;color:#1f8a64}
+.signup-page .onboard-plan-card [data-slot=card-content]>[data-slot=button]{flex:none;min-height:48px;padding-inline:22px;font-size:15px;font-weight:600;border-radius:12px;background:#fff;border:1px solid #dbe4dd;color:#16281f;box-shadow:0 1px 3px #1c352810}
+
+/* Footer */
+.signup-page .onboard-footer{padding-top:24px;margin-top:30px;font-size:13px;color:#6f8076}
+.signup-page .onboard-footer p{gap:12px;font-size:14px;color:#44574d}
+.signup-page .onboard-footer p>svg{color:#6f8076}
+.signup-page .onboard-footer a{font-weight:650;color:#166848}
+.signup-page .onboard-footer>span{max-width:520px;line-height:1.6}
+
+@media(max-width:1180px){
+  .signup-page .onboard-plan-card>[data-slot=card-content]{flex-wrap:wrap}
+  .signup-page .onboard-plan-points{padding-left:0;border-left:0;order:3;width:100%;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+}
+@media(max-width:980px){
+  .signup-page .onboard-layout{grid-template-columns:280px minmax(0,1fr);gap:20px}
+  .signup-page .onboard-journey li p{display:none}
+  .signup-page .onboard-main-card>[data-slot=card-header]{padding:26px 24px 4px}
+  .signup-page .onboard-main-card>[data-slot=card-content]{padding:16px 24px 26px}
+  .signup-page .onboard-attention{flex-wrap:wrap}
+}
+@media(max-width:700px){
+  .signup-page .onboard-layout{grid-template-columns:1fr}
+  .signup-page .onboard-journey{padding:20px 16px 18px;background:linear-gradient(160deg,#145a43,#0e4636)}
+  .signup-page .onboard-journey-heading{display:block;padding:0 4px 16px}
+  .signup-page .onboard-journey-heading h1{font-size:22px}
+  .signup-page .onboard-journey-heading p{font-size:14px}
+  .signup-page .onboard-journey-points{display:none}
+  .signup-page .onboard-journey ol{gap:8px}
+  .signup-page .onboard-journey li{background:#ffffff10;color:#e4f0e8}
+  .signup-page .onboard-journey li strong{font-size:12px;color:#e9f4ec}
+  .signup-page .onboard-journey li[data-active=true]{background:#f1f6f1}
+  .signup-page .onboard-journey li[data-active=true] strong{color:#123b2d}
+  .signup-page .onboard-step-icon{width:30px;height:30px;font-size:14px}
+  .signup-page .onboard-main-card [data-slot=card-title]{font-size:26px}
+  .signup-page .onboard-main-card [data-slot=card-header]>p{font-size:15px}
+  .signup-page .onboard-attention{padding:16px}
+  .signup-page .onboard-banner-action{width:100%;justify-content:center}
+  .signup-page .onboard-plan-card>[data-slot=card-content]{padding:20px;gap:18px}
+  .signup-page .onboard-plan-card>[data-slot=card-content]>[data-slot=button]{margin-left:0;width:100%;justify-content:center}
+  .signup-page .onboard-footer{flex-direction:column;align-items:flex-start}
+  .signup-page .onboard-footer>span{text-align:left}
+}
