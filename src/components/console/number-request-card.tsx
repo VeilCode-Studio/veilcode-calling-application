@@ -1,4 +1,5 @@
 "use client";
+import {InfoHint} from "./info-hint";
 import {statusPillVariant} from '@/lib/status-pill';
 import {Badge} from '@/components/ui/badge';
 import { useState } from "react";
@@ -21,9 +22,9 @@ export function NumberRequestCard({item,busy,verificationEnabled,onVerify}:{item
     <CardHeader><div className="number-card-heading"><CardTitle>{item.label}</CardTitle><Badge variant={statusPillVariant(item.status)} className="number-status" data-status={item.status}>{numberStatusLabels[item.status]}</Badge></div>
       <p className="number-main-value">{item.phone || `${country} · New number request`}</p></CardHeader>
     <CardContent>
-      {item.status==="pending" && <p className="number-hint">We’re reviewing your business details and number choice.</p>}
-      {item.status==="approved" && item.kind==="new" && <p className="number-hint">Your request is ready for assisted setup. We’ll confirm availability, documentation and pricing before assigning a number.</p>}
-      {["verified","fulfilled"].includes(item.status) && <p className="number-hint">This number is assigned to your account. Calling access is approved separately.</p>}
+      {item.status==="pending" && <InfoHint label="Review in progress">We’re reviewing your business details and number choice.</InfoHint>}
+      {item.status==="approved" && item.kind==="new" && <InfoHint label="Setup details">Your request is ready for assisted setup. We’ll confirm availability, documentation and pricing before assigning a number.</InfoHint>}
+      {["verified","fulfilled"].includes(item.status) && <InfoHint label="Calling access">This number is assigned to your account. Calling access is approved separately.</InfoHint>}
       {item.status==="failed" && <p className="number-hint">Ownership could not be confirmed on the last call. Check that you can answer this number before trying again.</p>}
       {item.reviewNote && <p className="number-review-note">{item.reviewNote}</p>}
       {verification && <div className="number-verification" role="status">
