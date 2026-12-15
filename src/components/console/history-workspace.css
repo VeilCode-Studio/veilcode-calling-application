@@ -26,10 +26,10 @@
 .history-redesign .history-search input { width:100%; height:43px; border:1px solid #dce5df; padding-left:38px; border-radius:11px; font-size:12px; background:#fafcfb; }
 .history-redesign .history-extra-filters { display:grid; gap:9px; padding:14px; margin-bottom:12px; border-radius:12px; background:#f3f8f5; }
 .history-redesign .history-extra-filters p,.history-redesign .history-editing-note { font-size:11px; color:#697c71; line-height:1.6; }
-.history-redesign .history-chips { display:flex; align-items:center; gap:6px; overflow:auto; padding:2px 2px 12px; scrollbar-width:thin; }
+.history-redesign .history-chips { display:flex; align-items:center; gap:6px; overflow:auto; padding:2px 2px 12px;}
 .history-redesign .history-chips button { font-size:10px; border-radius:10px; height:34px; padding:0 10px; background:#f0f4f2; gap:4px; color:#45534b; }
 .history-redesign .history-chips button[aria-pressed=true] { background:linear-gradient(135deg,#10743f,#034f31); color:#fff; box-shadow:0 3px 8px #12633b22; }
-.workspace-main .history-redesign .history-list,.history-redesign .history-list { max-height:640px; overflow-y:auto; border:0; background:transparent; scrollbar-width:thin; padding:0 2px; }
+.workspace-main .history-redesign .history-list,.history-redesign .history-list { max-height:640px; overflow-y:auto; border:0; background:transparent;padding:0 14px 0 2px; }
 .history-redesign .history-date-group h3 { display:flex; align-items:center; gap:9px; font-size:12px; font-weight:650; margin:19px 6px 9px; color:#44594d; }
 .history-redesign .history-date-group:first-child h3 { margin-top:9px; }
 .history-redesign .history-call { display:flex; flex-direction:row; align-items:center; gap:11px; width:100%; border:0; border-bottom:1px solid #edf1ee; border-radius:11px; padding:14px 9px; min-height:77px; background:transparent; font-size:12px; text-align:left; color:#263d30; }
@@ -155,3 +155,11 @@
 @media(min-width:1101px){.workspace-shell .workspace-main .history-redesign .history-hero{min-height:280px;padding:36px}.workspace-shell .workspace-main .history-redesign .history-hero h1{font-size:46px}}
 
 @media(max-width:760px){.workspace-shell .workspace-main .history-redesign[data-mobile-detail="true"]>.history-hero,.workspace-shell .workspace-main .history-redesign[data-mobile-detail="true"]>.history-stats{display:none}}
+
+/* Call summary cards: icon and text both start at the top edge, so every card lines up. */
+@media(min-width:761px){
+.history-redesign .review-call-facts>div { align-items:start; align-content:start; }
+.history-redesign .review-call-facts svg { align-self:start; margin-top:1px; }
+.history-redesign .review-call-facts dt { line-height:1.4; align-self:start; }
+.history-redesign .review-call-facts dd { align-self:start; margin-top:2px; }
+}
