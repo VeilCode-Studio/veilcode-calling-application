@@ -5,7 +5,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: false } };
 
 export default function SignInPage() {
-  return <AuthShell heading="Welcome back." eyebrow="SECURE WORKSPACE ACCESS">
+  return <AuthShell mode="sign-in">
     <SignIn path="/sign-in" routing="path" fallbackRedirectUrl="/console" signUpUrl="/sign-up" />
   </AuthShell>;
 }

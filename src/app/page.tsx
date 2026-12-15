@@ -5,6 +5,7 @@ import { TrustStrip } from "@/components/landing/trust-strip";
 import { WorkflowTabs } from "@/components/landing/workflow-tabs";
 import { FeatureSection } from "@/components/landing/feature-section";
 import { StepsSection } from "@/components/landing/steps-section";
+import { PricingSection } from "@/components/landing/pricing-section";
 import { PrivacySection } from "@/components/landing/privacy-section";
 import { FaqSection } from "@/components/landing/faq-section";
 import { CtaSection } from "@/components/landing/cta-section";
@@ -21,6 +22,7 @@ export default function HomePage() {
         <WorkflowTabs />
         <FeatureSection />
         <StepsSection />
+        <PricingSection />
         <PrivacySection />
         <FaqSection />
         <CtaSection />

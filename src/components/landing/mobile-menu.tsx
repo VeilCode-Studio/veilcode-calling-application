@@ -22,7 +22,7 @@ export function MobileMenu() {
           <SignedOut><SheetClose asChild><Link href="/sign-in">Sign in</Link></SheetClose></SignedOut>
         </nav>
         <SheetClose asChild>
-          <Link href="/console" prefetch={false} className="lp-btn lp-btn-primary lp-menu-cta">Open console <ArrowUpRight size={17} /></Link>
+          <Link href="/console" prefetch={false} className="lp-menu-cta">Open console <ArrowUpRight size={17} /></Link>
         </SheetClose>
       </SheetContent>
     </Sheet>

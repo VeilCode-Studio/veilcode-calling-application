@@ -1,0 +1,72 @@
+/* Auth pages: same brand layer as the landing page (aurora, serif accent, deep green). */
+.au{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:100svh;font-family:var(--font-dm-sans),"DM Sans","Segoe UI",sans-serif;color:#172b24;background:#fbfaf6}
+.au *{box-sizing:border-box}
+.au :where(h1,p){margin:0}
+.au :where(ul){margin:0;padding:0;list-style:none}
+.au em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400}
+
+/* Brand panel */
+.au-panel{position:relative;overflow:hidden;color:#f2f7f3;background:radial-gradient(700px 360px at 90% 0,#2f6a49 0,transparent 70%),radial-gradient(600px 320px at 0 100%,#3a4f3a 0,transparent 70%),#203c2c}
+.au-aurora{position:absolute;inset:0;pointer-events:none;filter:blur(70px);opacity:.55}
+.au-aurora i{position:absolute;border-radius:50%}
+.au-aurora i:nth-child(1){width:420px;height:420px;left:-120px;top:10%;background:#3f9a68;animation:au-drift 18s ease-in-out infinite alternate}
+.au-aurora i:nth-child(2){width:360px;height:360px;right:-100px;bottom:5%;background:#f46c4d;opacity:.55;animation:au-drift 22s ease-in-out -7s infinite alternate-reverse}
+.au-aurora i:nth-child(3){width:260px;height:260px;left:40%;top:-80px;background:#f3d98f;opacity:.4;animation:au-drift 26s ease-in-out -12s infinite alternate}
+.au-panel-inner{position:relative;display:flex;flex-direction:column;min-height:100svh;padding:clamp(28px,4vw,56px)}
+.au .brand{color:#fff}.au .brand-symbol{background:#fff;color:#203c2c;border-radius:12px}
+.au-panel-body{margin-block:auto;display:grid;gap:22px;max-width:520px;padding-block:48px}
+.au-panel-body>*{opacity:0;transform:translateY(18px);animation:au-rise .8s cubic-bezier(.2,.7,.2,1) forwards}
+.au-panel-body>:nth-child(2){animation-delay:.1s}.au-panel-body>:nth-child(3){animation-delay:.2s}.au-panel-body>:nth-child(4){animation-delay:.3s}.au-panel-body>:nth-child(5){animation-delay:.4s}
+.au-kicker{display:inline-flex;align-items:center;gap:8px;justify-self:start;padding:7px 14px;border-radius:999px;background:#ffffff1c;border:1px solid #ffffff2b;font-size:13px;font-weight:650;color:#e3f1e7}
+.au-panel h1{font-size:clamp(40px,4.6vw,66px);line-height:1.02;font-weight:700;letter-spacing:-.045em}
+.au-panel h1 em{font-size:1.1em;color:#ff9a7e}
+.au-panel-body>p{font-size:17px;line-height:1.7;color:#c3d8ca}
+.au-points{display:grid;gap:14px}
+.au-points li{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600;color:#e6f1e9}
+.au-points li>span{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:#ffffff1f;color:#fff}
+.au-trial{display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:20px;background:linear-gradient(145deg,#ffffff24,#ffffff10);border:1px solid #ffffff2e;backdrop-filter:blur(8px);animation:au-rise .8s cubic-bezier(.2,.7,.2,1) .5s forwards,au-bob 7s ease-in-out 1.4s infinite}
+.au-trial strong{font-size:40px;font-weight:750;letter-spacing:-.04em;line-height:1;background:linear-gradient(120deg,#fff,#ffc9b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.au-trial b{display:block;font-size:15px}.au-trial small{display:block;margin-top:4px;font-size:12.5px;line-height:1.5;color:#b6cbbd}
+.au-note{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:#a9c0b0}
+
+/* Form side */
+.au-form{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;min-width:0;padding:clamp(24px,4vw,56px);background:radial-gradient(520px 320px at 100% 0,#e2f5e9 0,transparent 70%),radial-gradient(480px 300px at 0 100%,#ffe3d6 0,transparent 70%),#fbfaf6}
+.au-back{position:absolute;top:clamp(20px,3vw,36px);right:clamp(20px,3vw,40px);display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;font-size:13.5px;font-weight:650;color:#3d4f46;text-decoration:none}
+.au-back:hover{background:#e2f5e9;color:#203c2c}
+.au-form-card{width:100%;max-width:440px;display:flex;justify-content:center;animation:au-rise .8s cubic-bezier(.2,.7,.2,1) .15s both}
+.au-switch{font-size:14px;color:#5d6b64}
+.au-switch a{font-weight:700;color:#0b6b3b;text-decoration:underline;text-underline-offset:3px}
+
+/* Clerk: restyle the hosted card to match */
+.au-form .cl-rootBox{width:100%}
+.au-form .cl-cardBox{width:100%;max-width:100%;border-radius:24px;border:1px solid #e3e9e4;background:#fffefa;box-shadow:0 30px 70px #183c2818,0 1px 0 #fff inset}
+.au-form .cl-card{background:transparent;box-shadow:none;border:0;padding:36px 32px 28px;gap:24px}
+.au-form .cl-headerTitle{font-size:26px;font-weight:750;letter-spacing:-.035em;color:#172b24}
+.au-form .cl-headerSubtitle{color:#66737d}
+.au-form .cl-formButtonPrimary{height:46px;border-radius:12px;font-weight:700;font-size:14.5px;background:linear-gradient(180deg,#2a4f39,#1c3626);box-shadow:0 1px 0 #ffffff26 inset,0 8px 20px #203c2c30;transition:transform .18s,box-shadow .18s}
+.au-form .cl-formButtonPrimary:hover{transform:translateY(-1px);box-shadow:0 1px 0 #ffffff30 inset,0 14px 30px #203c2c3d}
+.au-form .cl-formFieldInput{height:46px;border-radius:12px;border:1px solid #dce4de;background:#fff}
+.au-form .cl-formFieldInput:focus{border-color:#2f9b62;box-shadow:0 0 0 4px #2f9b6226}
+.au-form .cl-socialButtonsBlockButton{height:46px;border-radius:12px;border:1px solid #dce4de;background:#fff;font-weight:650}
+.au-form .cl-socialButtonsBlockButton:hover{background:#f4f8f1}
+.au-form .cl-footerActionLink,.au-form .cl-formFieldAction{color:#0b6b3b;font-weight:650}
+.au-form .cl-footer{background:transparent}
+.au-form .cl-dividerLine{background:#e6ebe3}
+.au-form .cl-internal-1dauvpw,.au-form .cl-footer>div:last-child{background:transparent}
+
+@keyframes au-rise{to{opacity:1;transform:none}}
+@keyframes au-drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(8%,10%,0) scale(1.15)}}
+@keyframes au-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes au-fade{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+@media(max-width:960px){
+  .au{grid-template-columns:1fr}
+  .au-panel-inner{min-height:auto;padding:24px}
+  .au-panel-body{padding-block:28px 16px;gap:16px}
+  .au-panel h1{font-size:clamp(34px,8vw,48px)}
+  .au-points,.au-note{display:none}
+  .au-trial strong{font-size:32px}
+  .au-form{padding:28px 16px 48px}
+  .au-back{position:static;align-self:flex-start}
+}
+@media(prefers-reduced-motion:reduce){.au *,.au *::before,.au *::after{animation:none!important;transition:none!important}.au-panel-body>*,.au-form-card,.au-trial{opacity:1;transform:none}}
