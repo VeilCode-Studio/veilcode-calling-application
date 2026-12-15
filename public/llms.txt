@@ -1,12 +1,10 @@
 # VeilCall
 
-VeilCall is a browser calling workspace being developed by VeilCode Studio.
-Website purpose: Explain the product and the planned US outbound calling workflow.
-Current implementation: Public landing page, with a clearly marked interface preview and an unconnected console placeholder.
-Planned Phase 2: Authenticated browser-based outbound calls through Twilio Programmable Voice with a configured authorized US business caller ID.
-Planned later: Call activity, notes, contacts, reporting.
-
-Important: The existing website DOES NOT place phone calls and should not be described as a functioning calling service until Phase 2 is implemented and verified.
-Website home: /
-Private console placeholder: /console
+VeilCall is a private browser calling console built by VeilCode Studio for freelancers, agencies and small teams.
+Website purpose: explain the product and let people create an account.
+What it does: outbound calls from the browser through Twilio Programmable Voice using a verified business number, call history with notes, outcomes and quality ratings, optional consent-based recording, contacts with CSV import, a do-not-call list, callback reminders (in-app and email), incoming calls and optional voicemail on approved numbers, prepaid credit with a quoted rate before every call, an outreach dashboard, and data export or deletion requests.
+Destinations: United States, Canada, United Kingdom and Australia. Routes are enabled per account after the workspace and number are approved.
+Access: every workspace is reviewed and approved by the owner before calling opens. Rates are shown in the dialer quote and are not published on this site.
+Pages: / (home), /sign-up, /sign-in, /console (private, requires sign-in)
 Company: https://veilcode.studio
+Support: support@veilcode.studio

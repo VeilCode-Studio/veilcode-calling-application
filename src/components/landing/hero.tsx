@@ -1,35 +1,24 @@
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, ChevronRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ConsolePreview } from "@/components/landing/console-preview";
+import { ProductPreview } from "@/components/landing/product-preview";
 
 export function Hero() {
   return (
-    <section className="hero-section" aria-labelledby="hero-title">
-      <div className="hero-grid-decoration" aria-hidden="true" />
-      <div className="shell hero-inner">
-        <div className="hero-copy">
-          <div className="eyebrow"><span className="eyebrow-line" /> THE OUTBOUND CALLING WORKSPACE <span className="eyebrow-count">/ 001</span></div>
-          <h1 id="hero-title">Be heard.<br /> <span>From anywhere.</span></h1>
-          <p className="hero-lede">Your business conversations deserve a better starting point. Call US prospects from your browser, using one familiar US business number.</p>
-          <div className="hero-cta-row">
-            <Button asChild size="lg" className="vc-button vc-button-primary vc-button-lg">
-              <Link href="/console">Enter the console <ArrowUpRight size={19} /></Link>
-            </Button>
-            <Link className="hero-text-link" href="#how-it-works">See how it works <ChevronRight size={18} /></Link>
-          </div>
-          <div className="hero-lower">
-            <div className="hero-index"><span className="hero-index-square" /><span>DESIGNED FOR<br /><strong>REAL CONVERSATIONS</strong></span></div>
-            <Link className="hero-scroll" href="#why-veilcall" aria-label="Scroll to learn more"><ArrowDown size={19} /></Link>
-          </div>
+    <section className="lp-hero" aria-labelledby="hero-title">
+      <div className="lp-aurora" aria-hidden="true"><i /><i /><i /></div>
+      <div className="lp-grid-fade" aria-hidden="true" />
+      <div className="lp-shell lp-hero-inner">
+        <span className="lp-badge lp-in" style={{ "--i": 0 } as React.CSSProperties}><span className="lp-badge-new">New</span> Private beta now onboarding operators <ArrowRight size={14} /></span>
+        <h1 id="hero-title" className="lp-in" style={{ "--i": 1 } as React.CSSProperties}>Every call, from first ring to <em>follow&#8209;up.</em></h1>
+        <p className="lp-lede lp-in" style={{ "--i": 2 } as React.CSSProperties}>VeilCall is the browser calling workspace for freelancers, agencies and small teams. Dial with a number you own, see the rate before you press call, and never lose the next step.</p>
+        <div className="lp-cta-row lp-in" style={{ "--i": 3 } as React.CSSProperties}>
+          <Button asChild size="lg" className="lp-btn lp-btn-primary lp-btn-lg lp-shine"><Link href="/sign-up">Create your workspace <ArrowRight size={18} /></Link></Button>
+          <Button asChild size="lg" variant="outline" className="lp-btn lp-btn-secondary lp-btn-lg"><Link href="/console" prefetch={false}>Open console <ArrowUpRight size={18} /></Link></Button>
         </div>
-        <div className="hero-visual">
-          <div className="hero-floating-label"><span>01 / THE EXPERIENCE</span><span>WEB · VOICE · REACH</span></div>
-          <ConsolePreview />
-          <div className="hero-visual-foot"><span>ONE NUMBER. EVERY INTRODUCTION.</span><span>BUILT BY VEILCODE <ArrowUpRight size={14}/></span></div>
-        </div>
+        <p className="lp-fine lp-in" style={{ "--i": 4 } as React.CSSProperties}>UK · US · Canada · Australia &nbsp;·&nbsp; Bring your own number &nbsp;·&nbsp; Consent-based recording</p>
+        <div className="lp-in lp-showcase-wrap" style={{ "--i": 5 } as React.CSSProperties}><ProductPreview /></div>
       </div>
-      <div className="hero-accent-line" />
     </section>
   );
 }

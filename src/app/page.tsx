@@ -1,24 +1,31 @@
+import "@/components/landing/landing.css";
 import { SiteHeader } from "@/components/landing/site-header";
 import { Hero } from "@/components/landing/hero";
-import { SignalStrip } from "@/components/landing/signal-strip";
-import { ValueSection } from "@/components/landing/value-section";
+import { TrustStrip } from "@/components/landing/trust-strip";
+import { WorkflowTabs } from "@/components/landing/workflow-tabs";
+import { FeatureSection } from "@/components/landing/feature-section";
 import { StepsSection } from "@/components/landing/steps-section";
-import { RoadmapSection } from "@/components/landing/roadmap-section";
+import { PrivacySection } from "@/components/landing/privacy-section";
+import { FaqSection } from "@/components/landing/faq-section";
+import { CtaSection } from "@/components/landing/cta-section";
 import { SiteFooter } from "@/components/landing/site-footer";
 
 export default function HomePage() {
   return (
-    <>
+    <div className="lp">
       <a href="#main-content" className="skip-link">Skip to content</a>
       <SiteHeader />
       <main id="main-content">
         <Hero />
-        <SignalStrip />
-        <ValueSection />
+        <TrustStrip />
+        <WorkflowTabs />
+        <FeatureSection />
         <StepsSection />
-        <RoadmapSection />
+        <PrivacySection />
+        <FaqSection />
+        <CtaSection />
       </main>
       <SiteFooter />
-    </>
+    </div>
   );
 }

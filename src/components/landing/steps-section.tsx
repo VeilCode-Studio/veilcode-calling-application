@@ -1,31 +1,36 @@
-import { ArrowRight, Globe2, Laptop2, PhoneOutgoing } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const steps = [
-  { number: "01", icon: Laptop2, title: "Open your desk", copy: "Sign in to your private console and initiate a call using your computer's microphone and browser." },
-  { number: "02", icon: Globe2, title: "Twilio connects it", copy: "The application requests an outbound call. Twilio handles the voice connection and the configured US business caller ID." },
-  { number: "03", icon: PhoneOutgoing, title: "Reach the prospect", copy: "The US recipient receives a conventional phone call, with the business caller ID supplied through Twilio." },
+  { title: "Create your account", copy: "Sign up, verify your email and tell us your name and country." },
+  { title: "Verify your number", copy: "Prove you own the number you want to call from with a short verification call." },
+  { title: "Get approved", copy: "Each workspace is reviewed before calling opens, so only approved operators can dial." },
+  { title: "Start calling", copy: "Pick a destination, check the quoted rate and press call. Everything is saved for review." },
 ];
 
 export function StepsSection() {
   return (
-    <section id="how-it-works" className="steps-section section-pad" aria-labelledby="steps-heading">
-      <div className="shell">
-        <div className="steps-head">
-          <div className="section-tag light-tag"><span className="orange-square" /> THE CONNECTION MODEL <span className="section-index">02 / 03</span></div>
-          <div><h2 id="steps-heading">Three steps.<br /><span>One direct line.</span></h2><p>This is the intended calling flow for Phase 2. No SIM rerouting, no extra international bundle.</p></div>
+    <section id="how-it-works" className="lp-section lp-dark lp-reveal" aria-labelledby="steps-title">
+      <div className="lp-shell">
+        <div className="lp-section-head">
+          <span className="lp-kicker">How it works</span>
+          <h2 id="steps-title">Live in four <em>simple steps.</em></h2>
+          <p>A short, guided setup. You can finish most of it in a single sitting.</p>
         </div>
-        <div className="steps-grid">
-          {steps.map((step, index) => {
-            const Icon = step.icon;
-            return (
-              <div className="step" key={step.number}>
-                <div className="step-top"><span>{step.number}</span><Icon size={23} strokeWidth={1.5} />{index < steps.length - 1 && <ArrowRight className="step-arrow" size={20} />}</div>
-                <h3>{step.title}</h3><p>{step.copy}</p>
-              </div>
-            );
-          })}
+        <ol className="lp-steps">
+          {steps.map((step, index) => (
+            <li className="lp-step" key={step.title}>
+              <span className="lp-step-number">{index + 1}</span>
+              <h3>{step.title}</h3>
+              <p>{step.copy}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="lp-steps-cta">
+          <Button asChild size="lg" className="lp-btn lp-btn-light lp-btn-lg"><Link href="/sign-up">Start setup <ArrowRight size={18} /></Link></Button>
+          <span>Calling routes are enabled per account once your number and workspace are approved.</span>
         </div>
-        <div className="steps-note"><span className="steps-note-mark">*</span><p>Before outbound calling goes live, the application needs Twilio credentials, access control, geographic permissions, and verified calling behavior. The landing page does not initiate calls.</p></div>
       </div>
     </section>
   );

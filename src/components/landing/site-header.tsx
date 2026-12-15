@@ -4,26 +4,26 @@ import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/landing/brand-mark";
 import { MobileMenu } from "@/components/landing/mobile-menu";
+import { landingNav } from "@/components/landing/landing-nav";
 
 export function SiteHeader() {
   return (
-    <header className="site-header">
-      <div className="shell header-inner">
-        <BrandMark />
-        <nav className="desktop-nav" aria-label="Main navigation">
-          <Link href="#why-veilcall">Why VeilCall</Link>
-          <Link href="#how-it-works">How it works</Link>
-          <Link href="#roadmap">The roadmap</Link>
-        </nav>
-        <div className="header-actions">
-          <span className="header-status"><span className="tiny-signal" /> PRIVATE BETA</span>
-          <SignedOut><Link href="/sign-in" className="header-signin">Sign in</Link></SignedOut>
-          <Button asChild size="sm" variant="default" className="header-console vc-button vc-button-primary vc-button-sm">
-            <Link href="/console" prefetch={false}>Open console <ArrowUpRight size={16} /></Link>
-          </Button>
-          <SignedIn><UserButton /></SignedIn>
+    <header className="lp-header">
+      <div className="lp-shell">
+        <div className="lp-header-inner">
+          <BrandMark />
+          <nav className="lp-nav" aria-label="Main navigation">
+            {landingNav.map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}
+          </nav>
+          <div className="lp-header-actions">
+            <SignedOut><Link href="/sign-in" className="lp-signin">Sign in</Link></SignedOut>
+            <Button asChild size="lg" className="lp-btn lp-btn-primary lp-header-cta">
+              <Link href="/console" prefetch={false}>Open console <ArrowUpRight size={16} /></Link>
+            </Button>
+            <SignedIn><UserButton /></SignedIn>
+            <MobileMenu />
+          </div>
         </div>
-        <MobileMenu />
       </div>
     </header>
   );
