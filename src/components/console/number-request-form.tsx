@@ -1,4 +1,5 @@
 "use client";
+import {InfoHint} from "./info-hint";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -22,13 +23,13 @@ export function NumberRequestForm({busy,onSubmit,newNumbersEnabled=false}:{newNu
       <SelectTrigger id="setup-number-option"><SelectValue/></SelectTrigger><SelectContent>
         <SelectItem value="existing">Use my existing number</SelectItem><SelectItem value="new" disabled={!newNumbersEnabled}>Request a new business number{!newNumbersEnabled?" (currently paused)":""}</SelectItem>
       </SelectContent></Select></div>
-    <p className="number-hint">{kind==="existing" ? "After your request is approved, receive a call and enter the code shown here to prove ownership. Incoming calls stay with your current phone provider." : "We’ll help you find a suitable number, confirm eligibility and documents, and agree the monthly rental before provisioning."}</p>
+    <InfoHint label="How number setup works">{kind==="existing" ? "After your request is approved, receive a call and enter the code shown here to prove ownership. Incoming calls stay with your current phone provider." : "We’ll help you find a suitable number, confirm eligibility and documents, and agree the monthly rental before provisioning."}</InfoHint>
     <div><Label htmlFor="setup-number-label">Number label</Label><Input id="setup-number-label" required maxLength={60} placeholder="Sales line" value={label} onChange={event=>setLabel(event.target.value)} disabled={busy}/></div>
-    {kind==="existing" ? <div><Label htmlFor="setup-existing-phone">Your phone number</Label><Input id="setup-existing-phone" type="tel" autoComplete="tel" required maxLength={40} placeholder="+44 20 7946 0123" value={phone} onChange={event=>setPhone(event.target.value)} disabled={busy}/><p className="number-hint">Include the country code. You must be able to answer a call on this number.</p></div>
+    {kind==="existing" ? <div><Label htmlFor="setup-existing-phone">Your phone number</Label><Input id="setup-existing-phone" type="tel" autoComplete="tel" required maxLength={40} placeholder="+44 20 7946 0123" value={phone} onChange={event=>setPhone(event.target.value)} disabled={busy}/><InfoHint label="Phone format">Include the country code. You must be able to answer a call on this number.</InfoHint></div>
       : <div><Label htmlFor="setup-number-country">Number country</Label><Select value={country} onValueChange={setCountry} disabled={busy}>
         <SelectTrigger id="setup-number-country"><SelectValue/></SelectTrigger><SelectContent>{requestedNumberCountries.map(item=><SelectItem key={item.code} value={item.code}>{item.label}</SelectItem>)}</SelectContent>
-      </Select><p className="number-hint">Subject to availability and local requirements. Number country and calling destinations are separate choices.</p></div>}
-    <div><Label htmlFor="setup-number-details">Anything we should know? <span className="number-optional">(optional)</span></Label><Textarea id="setup-number-details" maxLength={1000} placeholder={kind==="new" ? "Preferred city or area code, and whether you need a local or mobile number." : "For example, whether an extension is needed to reach you."} value={details} onChange={event=>setDetails(event.target.value)} disabled={busy}/><p className="number-hint">Please leave identity documents and payment details out of this field.</p></div>
+      </Select><InfoHint label="Availability & requirements">Subject to availability and local requirements. Number country and calling destinations are separate choices.</InfoHint></div>}
+    <div><Label htmlFor="setup-number-details">Anything we should know? <span className="number-optional">(optional)</span></Label><Textarea id="setup-number-details" maxLength={1000} placeholder={kind==="new" ? "Preferred city or area code, and whether you need a local or mobile number." : "For example, whether an extension is needed to reach you."} value={details} onChange={event=>setDetails(event.target.value)} disabled={busy}/><InfoHint label="Privacy reminder">Please leave identity documents and payment details out of this field.</InfoHint></div>
     {kind==="existing" && <div className="number-consent"><Checkbox id="setup-number-ownership" checked={ownership} onCheckedChange={value=>setOwnership(value===true)} disabled={busy}/><Label htmlFor="setup-number-ownership">I control this number and have permission to use it for business calls.</Label></div>}
     {error && <p className="number-error" role="alert">{error}</p>}
     <Button type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit number request"}</Button>
