@@ -13,6 +13,10 @@ import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem} from '@/compo
 import {Table,TableHeader,TableHead,TableBody,TableRow,TableCell,TableCaption} from '@/components/ui/table';
 import {costRanges,type CostRange,type CallCostReport,type CostAmounts,type CostCall,type CostSyncResult} from '@/lib/call-cost-types';
 import {RateDrafts} from '@/components/console/rate-drafts';
+import {Tabs,TabsList,TabsTrigger,TabsContent} from '@/components/ui/tabs';
+import {InfoHint} from './info-hint';
+import {Tag,BarChart3} from 'lucide-react';
+import './account-workspace.css';import './admin-workspace.css';
 import {TwilioAccountPanel} from '@/components/console/twilio-account-panel';
 
 const money=(micro:number,currency:string)=>new Intl.NumberFormat('en-US',{style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:6}).format(micro/1000000);
@@ -42,14 +46,15 @@ export function CallCostsWorkspace(){
     }catch(issue){setError(issue instanceof Error ? issue.message : 'Costs could not be synced.');}finally{setBusy(false);}
   }
   const date=(value:string)=>new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
-  return <main className="shell number-setup-page billing-page cost-page">
-    <div className="number-page-heading"><div><p className="dialer-eyebrow">OWNER / CALL ECONOMICS</p><h1>Call costs</h1><p>Published provider charges, with every missing price kept in view.</p></div><Button variant="outline" asChild><Link href="/console/billing">Billing &amp; credit<ArrowUpRight aria-hidden="true"/></Link></Button></div>
-    <TwilioAccountPanel/>
+  return <main className="shell account-workspace admin-workspace cost-page">
+    <div className="account-page-heading"><div><p className="account-eyebrow">OWNER / CALL ECONOMICS</p><h1>Call costs</h1><p>Published provider charges, with every missing price kept in view.</p></div><Button variant="outline" asChild><Link href="/console/billing">Billing &amp; credit<ArrowUpRight aria-hidden="true"/></Link></Button></div>
+    <TwilioAccountPanel extraMetrics={data?<><Card><CardHeader><CardDescription>SAVED CALLS</CardDescription><CardTitle>{data.calls.length}</CardTitle></CardHeader><CardContent><InfoHint label="Call sample">Latest 100 saved calls in the selected reporting period. This is not an account-wide call total.</InfoHint></CardContent></Card><Card><CardHeader><CardDescription>RECORDING STORAGE</CardDescription><CardTitle>{data.storage?.amountMicro!==null&&data.storage?.amountMicro!==undefined&&data.storage.currency?money(data.storage.amountMicro,data.storage.currency):'Pending'}</CardTitle></CardHeader><CardContent><InfoHint label="Storage charges">Account-wide recording storage charges for {data.startDate} to {data.endDate} UTC. Includes recordings outside this call sample. This is a charge, not stored minutes.</InfoHint></CardContent></Card></>:undefined}/>
+    <Tabs defaultValue="drafts" className="admin-cost-tabs"><TabsList variant="line" aria-label="Cost sections"><TabsTrigger value="drafts"><Tag size={18}/>Draft calling rates</TabsTrigger><TabsTrigger value="usage"><BarChart3 size={18}/>Call usage & charges</TabsTrigger></TabsList>
     <div className="cost-toolbar"><div><Label htmlFor="cost-range">Reporting period</Label><Select value={range} disabled={loading||busy} onValueChange={value=>{setRange(value as CostRange);setData(null);setLoading(true);setNotice('');}}><SelectTrigger id="cost-range"><SelectValue/></SelectTrigger><SelectContent>{costRanges.map(item=><SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
       <div className="cost-actions"><Button variant="outline" disabled={loading||busy} onClick={refresh}><RefreshCw aria-hidden="true"/>Refresh view</Button><Button disabled={loading||busy||!data} onClick={()=>void sync()}><DownloadCloud aria-hidden="true"/>{busy ? 'Syncing costs…' : 'Sync costs'}</Button></div></div>
     {error && <Alert variant="destructive"><AlertTitle>Costs unavailable</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}
     <p role="status" aria-live="polite" className="billing-feedback">{notice}</p>{loading && !data && <WorkspaceSkeleton variant="billing" label="Loading call costs"/>}
-    {data && <>
+    <TabsContent value="usage">{data && <>
       <Alert className="billing-mode-notice"><AlertTitle>Provider costs · Owner only</AlertTitle><AlertDescription>These are supplier charges, not customer prices. Calls show connectivity and one-time recording costs. Storage is shown separately for the whole Twilio account. Number rental, taxes, payment fees and other add-ons are excluded.</AlertDescription></Alert>
       <div className="cost-overview">
         <Card><CardHeader><CardDescription>KNOWN CALL CHARGES</CardDescription><CardTitle>{data.calls.length ? <Amounts charges={data.totals}/> : '—'}</CardTitle></CardHeader><CardContent><p>{data.pending ? `Partial amount: ${data.pending} call${data.pending===1 ? '' : 's'} still ${data.pending===1 ? 'needs' : 'need'} complete pricing.` : data.calls.length ? 'All displayed calls have published resource prices.' : 'No saved calls in this period.'}</p><p className="cost-muted">Latest {data.calls.length} saved calls · {data.startDate} to {data.endDate} UTC</p></CardContent></Card>
@@ -62,8 +67,8 @@ export function CallCostsWorkspace(){
           <TableCell><ResourceCost call={call} kind="browser"/></TableCell><TableCell><ResourceCost call={call} kind="telephone"/></TableCell><TableCell><ResourceCost call={call} kind="recording"/></TableCell><TableCell><Amounts charges={call.charges}/>{call.state!=='complete' && <Badge variant="warning" className="cost-pending">Incomplete</Badge>}</TableCell><TableCell><Badge variant={statusPillVariant(call.state)} className="cost-state" data-state={call.state}>{states[call.state]}</Badge>{call.checkedAt && <small className="cost-checked">Checked {date(call.checkedAt)}</small>}</TableCell>
         </TableRow>)}</TableBody></Table>}
       </CardContent></Card>
-      <p className="cost-footnote">New finished-call callbacks capture costs automatically. Sync costs checks saved calls again when Twilio publishes delayed prices. Sync recent calls in call history to import older activity. This report does not debit calling credit.</p>
+      <InfoHint label="How syncing works">New finished-call callbacks capture costs automatically. Sync costs checks saved calls again when Twilio publishes delayed prices. Sync recent calls in call history to import older activity. This report does not debit calling credit.</InfoHint>
     </>}
-    <RateDrafts range={range} refreshKey={revision}/>
+    </TabsContent><TabsContent value="drafts" forceMount className="data-[state=inactive]:hidden"><RateDrafts range={range} refreshKey={revision}/></TabsContent></Tabs>
   </main>;
 }
