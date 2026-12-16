@@ -6,6 +6,7 @@ import { isNumberAdmin } from "@/lib/number-access";
 import { redirect } from "next/navigation";
 import { accountSuspension } from "@/lib/account-status";
 import './console-theme.css';
+import './action-buttons.css';
 
 export default async function ConsoleLayout({ children }: { children:React.ReactNode }) {
   const { userId } = await auth();

@@ -1,0 +1,41 @@
+/* Refresh and download actions, styled once for the whole console by the icon they carry.
+   Icon-only buttons (data-size icon*) are left alone. */
+button[data-slot="button"]:not([data-size^="icon"]):has(>svg.lucide-refresh-cw),
+button[data-slot="button"]:not([data-size^="icon"]):has(>svg.lucide-download){
+  --ab-edge:#c9e3d3;--ab-ink:#0b6b3b;
+  position:relative;gap:9px;border-radius:12px;font-weight:650;letter-spacing:-.005em;
+  transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background .2s,border-color .2s}
+button[data-slot="button"]:not([data-size^="icon"]):has(>svg.lucide-refresh-cw):not([data-size="sm"]),
+button[data-slot="button"]:not([data-size^="icon"]):has(>svg.lucide-download):not([data-size="sm"]){min-height:42px;padding-inline:18px}
+button[data-slot="button"][data-size="sm"]:has(>svg.lucide-refresh-cw),
+button[data-slot="button"][data-size="sm"]:has(>svg.lucide-download){min-height:34px;border-radius:10px}
+button[data-slot="button"]>svg.lucide-refresh-cw,button[data-slot="button"]>svg.lucide-download{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+
+/* Refresh: soft mint pill */
+button[data-slot="button"]:not([data-size^="icon"]):has(>svg.lucide-refresh-cw){
+  background:linear-gradient(180deg,#f7fcf8,#e4f4ea);border:1px solid var(--ab-edge);color:var(--ab-ink);
+  box-shadow:0 1px 0 #fff inset,0 2px 6px #183c2810}
+button[data-slot="button"]:not([data-size^="icon"]):has(>svg.lucide-refresh-cw):not(:disabled):hover{
+  background:linear-gradient(180deg,#eef9f1,#d6efe0);border-color:#a9d3bb;color:#09562f;transform:translateY(-1px);box-shadow:0 1px 0 #fff inset,0 8px 18px #183c2818}
+button[data-slot="button"]:not(:disabled):hover>svg.lucide-refresh-cw{transform:rotate(180deg)}
+button[data-slot="button"]:not([data-size^="icon"]):has(>svg.lucide-refresh-cw):not(:disabled):active{transform:translateY(0) scale(.98)}
+
+/* Download: deep-green primary (small ones are a light variant) */
+button[data-slot="button"]:not([data-size^="icon"]):not([data-size="sm"]):has(>svg.lucide-download){
+  background:linear-gradient(180deg,#2a4f39,#1c3626);border:1px solid #1c3626;color:#fff;
+  box-shadow:0 1px 0 #ffffff26 inset,0 6px 14px #203c2c30}
+button[data-slot="button"]:not([data-size^="icon"]):not([data-size="sm"]):has(>svg.lucide-download):not(:disabled):hover{
+  background:linear-gradient(180deg,#336049,#203c2c);color:#fff;transform:translateY(-1px);box-shadow:0 1px 0 #ffffff30 inset,0 12px 24px #203c2c3d}
+button[data-slot="button"][data-size="sm"]:has(>svg.lucide-download){
+  background:#fff;border:1px solid var(--ab-edge);color:var(--ab-ink);box-shadow:0 2px 6px #183c2810}
+button[data-slot="button"][data-size="sm"]:has(>svg.lucide-download):not(:disabled):hover{background:#eef9f1;border-color:#a9d3bb;transform:translateY(-1px)}
+button[data-slot="button"]:not(:disabled):hover>svg.lucide-download{transform:translateY(2px)}
+button[data-slot="button"]:not([data-size^="icon"]):has(>svg.lucide-download):not(:disabled):active{transform:translateY(0) scale(.98)}
+
+button[data-slot="button"]:not([data-size^="icon"]):has(>svg.lucide-refresh-cw):disabled,
+button[data-slot="button"]:not([data-size^="icon"]):has(>svg.lucide-download):disabled{opacity:.55;box-shadow:none}
+@media(prefers-reduced-motion:reduce){
+  button[data-slot="button"]:has(>svg.lucide-refresh-cw),button[data-slot="button"]:has(>svg.lucide-download),
+  button[data-slot="button"]>svg.lucide-refresh-cw,button[data-slot="button"]>svg.lucide-download{transition:none}
+  button[data-slot="button"]:hover>svg.lucide-refresh-cw,button[data-slot="button"]:hover>svg.lucide-download{transform:none}
+}
