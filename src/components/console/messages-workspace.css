@@ -32,3 +32,23 @@
 .messages-from{max-width:320px}
 .messages-hint{margin:0;font-size:13px;line-height:1.6;color:#66766e}
 @media(max-width:900px){.messages-page .messages-layout{grid-template-columns:1fr}.messages-list ul{max-height:260px}.messages-bubble{max-width:88%}}
+.messages-to-row{display:flex;align-items:flex-end;gap:10px;width:100%}
+.messages-to-row .messages-to{flex:1;min-width:0}
+.messages-pick{flex:none}
+.contact-picker{width:320px;padding:8px;background:#fff;border:1px solid #dce6df;border-radius:14px;box-shadow:0 18px 40px -18px rgba(23,43,36,.35)}
+.contact-picker-search{display:flex;align-items:center;gap:8px;padding:0 6px 8px;border-bottom:1px solid #edf2ee;color:#7a8a82}
+.contact-picker-search input{border:0;box-shadow:none;height:34px;padding:0}
+.contact-picker-list{max-height:280px;overflow-y:auto;padding-top:6px;display:grid;gap:2px}
+.contact-picker-item{display:grid;gap:2px;text-align:left;padding:8px 10px;border-radius:10px;background:none;border:0;cursor:pointer}
+.contact-picker-item:hover:not(:disabled),.contact-picker-item:focus-visible{background:#f1f5f2;outline:none}
+.contact-picker-item:disabled{opacity:.55;cursor:not-allowed}
+.contact-picker-item strong{font-size:14px;color:#172b24;font-weight:600}
+.contact-picker-item span{font-size:12px;color:#6b7c74;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.contact-picker-note{margin:0;padding:12px 10px;font-size:13px;color:#6b7c74}
+.messages-failure{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;font-size:12px;color:#a33a24}
+.messages-failure>span{color:#a33a24;font-size:12px}
+.messages-failed-tag{display:inline-flex;align-items:center;gap:3px;margin-right:4px;font-style:normal;color:#b2412a;font-weight:600}
+.messages-send-error{display:flex;align-items:flex-start;gap:7px;margin:0;padding:9px 12px;border-radius:10px;background:#fdece8;border:1px solid #f3c6bb;color:#8a2a1a;font-size:13px;line-height:1.45}
+.messages-send-error svg{flex:none;margin-top:2px}
+.messages-notice{margin-bottom:16px;border-color:#f3c6bb;background:#fff7f5}
+.messages-notice-actions{display:flex;gap:8px;margin-top:6px}

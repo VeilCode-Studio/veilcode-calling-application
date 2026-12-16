@@ -82,12 +82,12 @@ test('transfers fail closed when disabled, unpaid, blocked, invalid, unconnected
   }
 });
 
-function messageModule({enabled=true,premium=true,blocked=false,owner='user_owner',env={}}={}){
+function messageModule({enabled=true,premium=true,blocked=false,owner='user_owner',env={},twilioError=null}={}){
   const saved=[],dnc=[],sent=[],events=[];
   for(const [key,value] of Object.entries({TWILIO_SMS_NUMBERS:'+447700900001',...env}))process.env[key]=value;
   const service=loadModule('../src/lib/message-service.ts',{
     'server-only':{},'libphonenumber-js':require_('libphonenumber-js'),
-    '@/lib/voice-service':{voiceService:()=>({messages:{create:async(value)=>{sent.push(value);return {sid:'SM'+'b'.repeat(32),status:'queued'};}}}),voiceWebhookUrl:(path)=>`https://example.test${path}`},
+    '@/lib/voice-service':{voiceService:()=>({messages:{create:async(value)=>{if(twilioError)throw twilioError;sent.push(value);return {sid:'SM'+'b'.repeat(32),status:'queued'};}}}),voiceWebhookUrl:(path)=>`https://example.test${path}`},
     '@/lib/destination':{validateCallingDestination:(value)=>typeof value==='string'&&/^\+[1-9]\d{6,14}$/.test(value)?value:null},
     '@/lib/do-not-call-store':{assertCanCall:async()=>{if(blocked)throw new Error('blocked');},setDoNotCall:async(...args)=>{dnc.push(args);}},
     '@/lib/operator-caller-ids':{operatorCallerIds:async()=>[{number:'+447700900001',label:'Main'},{number:'+447700900002',label:'Verified mobile'}]},
@@ -123,6 +123,20 @@ test('texts fail closed when disabled, unpaid, blocked or invalid',async()=>{
     const {module,sent}=messageModule(options);
     await assert.rejects(module.sendMessage('user_owner',input),error=>error.status===status);
     assert.equal(sent.length,0);
+  }
+});
+
+test('failed texts explain the reason in plain language',async()=>{
+  assert.match(messages.failureReason('30003'),/unreachable/);
+  assert.match(messages.failureReason('30034'),/10DLC/);
+  assert.equal(messages.failureReason(null),'The carrier did not deliver this message.');
+  assert.equal(messages.failureReason('99999'),'The carrier did not deliver this message.');
+  assert.equal(messages.isFailedMessage({direction:'outbound',status:'undelivered'}),true);
+  assert.equal(messages.isFailedMessage({direction:'inbound',status:'failed'}),false);
+  for(const [code,status,pattern] of [[21610,403,/opted out/],[21614,400,/landline/],[21211,400,/not valid/],[21606,502,/SMS-capable/],[20500,502,/could not be sent/]]){
+    const {module,saved}=messageModule({twilioError:Object.assign(new Error('twilio'),{code})});
+    await assert.rejects(module.sendMessage('user_owner',{to:'+447700900555',from:'+447700900001',body:'Hi'}),error=>error.status===status&&pattern.test(error.message));
+    assert.equal(saved.length,0);
   }
 });
 

@@ -19,7 +19,7 @@ export async function updateMessageStatus(sid:string,status:string,errorCode:str
 export async function listConversations(operatorId:string):Promise<Conversation[]>{
   const result=await reviewDatabase().query<Omit<Conversation,"lastAt">&{lastAt:Date}>(`SELECT DISTINCT ON (m.peer_number) m.peer_number AS peer,
       (SELECT p.name FROM veilcall_contacts p WHERE p.operator_id=m.operator_id AND p.phone_number=m.peer_number LIMIT 1) AS "contactName",
-      m.body AS "lastBody",m.direction AS "lastDirection",m.created_at AS "lastAt",
+      m.body AS "lastBody",m.direction AS "lastDirection",m.status AS "lastStatus",m.created_at AS "lastAt",
       (SELECT count(*)::int FROM veilcall_messages u WHERE u.operator_id=m.operator_id AND u.peer_number=m.peer_number AND u.direction='inbound' AND u.read_at IS NULL) AS unread
     FROM veilcall_messages m WHERE m.operator_id=$1 ORDER BY m.peer_number,m.created_at DESC`,[operatorId]);
   return result.rows.map(row=>({...row,lastAt:new Date(row.lastAt).toISOString()})).sort((a,b)=>b.lastAt.localeCompare(a.lastAt)).slice(0,100);

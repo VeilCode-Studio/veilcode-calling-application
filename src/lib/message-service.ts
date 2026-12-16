@@ -7,7 +7,7 @@ import { operatorCallerIds } from "@/lib/operator-caller-ids";
 import { legacyCallerOwner } from "@/lib/number-access";
 import { messagingEnabled, premiumFeatureAccess } from "@/lib/premium-features";
 import { saveMessage } from "@/lib/message-store";
-import { isOptOut, validateMessageBody } from "@/lib/message-values";
+import { failureReason, isOptOut, validateMessageBody } from "@/lib/message-values";
 import type { CallerIdOption } from "@/lib/caller-id-types";
 import { emitAutomationEvent } from "@/lib/automation-webhooks";
 
@@ -45,7 +45,9 @@ export async function sendMessage(operatorId:string,input:{to?:unknown;from?:unk
       statusCallback:voiceWebhookUrl("/api/messages/status")});
   }catch(error){
     const code=(error as {code?:number}).code;
-    throw new MessageError(code===21610?"This person has opted out of texts from your number.":code===21606||code===21659?"This number cannot send texts. Check that it is SMS-capable in Twilio.":"The message could not be sent. Check the number and try again.",code===21610?403:502);
+    if(code===21606||code===21659)throw new MessageError("Your number cannot send texts. Check that it is SMS-capable in Twilio.",502);
+    if(code&&[21211,21408,21610,21612,21614].includes(code))throw new MessageError(failureReason(String(code)),code===21610?403:400);
+    throw new MessageError("The message could not be sent. Check the number and try again.",502);
   }
   await saveMessage({sid:message.sid,operatorId,direction:"outbound",peer:to,business:sender.number,body,status:message.status});
   await emitAutomationEvent("message.sent",operatorId,{sid:message.sid,to,from:sender.number,body});
