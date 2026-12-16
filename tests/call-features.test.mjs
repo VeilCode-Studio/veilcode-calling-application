@@ -82,19 +82,20 @@ test('transfers fail closed when disabled, unpaid, blocked, invalid, unconnected
   }
 });
 
-function messageModule({enabled=true,premium=true,blocked=false,owner='user_owner',env={},twilioError=null}={}){
+function messageModule({enabled=true,premium=true,blocked=false,owner='user_owner',env={},twilioError=null,callingOnly=false}={}){
   const saved=[],dnc=[],sent=[],events=[];
   for(const [key,value] of Object.entries({TWILIO_SMS_NUMBERS:'+447700900001',...env}))process.env[key]=value;
   const service=loadModule('../src/lib/message-service.ts',{
     'server-only':{},'libphonenumber-js':require_('libphonenumber-js'),
     '@/lib/voice-service':{voiceService:()=>({messages:{create:async(value)=>{if(twilioError)throw twilioError;sent.push(value);return {sid:'SM'+'b'.repeat(32),status:'queued'};}}}),voiceWebhookUrl:(path)=>`https://example.test${path}`},
-    '@/lib/destination':{validateCallingDestination:(value)=>typeof value==='string'&&/^\+[1-9]\d{6,14}$/.test(value)?value:null},
+    '@/lib/destination':{validateCallingDestination:(value)=>typeof value==='string'&&/^\+[1-9]\d{6,14}$/.test(value)&&(!callingOnly||/^\+(1|44|61)/.test(value))?value:null},
     '@/lib/do-not-call-store':{assertCanCall:async()=>{if(blocked)throw new Error('blocked');},setDoNotCall:async(...args)=>{dnc.push(args);}},
     '@/lib/operator-caller-ids':{operatorCallerIds:async()=>[{number:'+447700900001',label:'Main'},{number:'+447700900002',label:'Verified mobile'}]},
     '@/lib/number-access':{legacyCallerOwner:()=>owner},
     '@/lib/premium-features':{messagingEnabled:()=>enabled,premiumFeatureAccess:()=>premium},
     '@/lib/message-store':{saveMessage:async(value)=>{saved.push(value);}},
     '@/lib/message-values':messages,
+    '@/lib/calling-countries':{callingCountries:[{code:'US'},{code:'CA'},{code:'GB'},{code:'AU'}]},
     '@/lib/automation-webhooks':{emitAutomationEvent:async(...args)=>{events.push(args);return true;}},
   });
   return {module:service,saved,dnc,sent,events};
@@ -187,4 +188,17 @@ test('transfers and texts notify the automation webhook',async()=>{
   await texts.module.receiveMessage({...inbound,Body:'STOP'});
   assert.deepEqual(texts.events.map(item=>item[0]),['message.received']);
   assert.equal(texts.events[0][2].optOut,true);assert.equal(texts.dnc.length,1);
+});
+
+test('texts reach Uganda by default and name the supported countries when refused',async()=>{
+  delete process.env.SMS_EXTRA_COUNTRIES;
+  const {module,sent}=messageModule({callingOnly:true});
+  await module.sendMessage('user_owner',{to:'+256750242627',from:'+447700900001',body:'Hello'});
+  assert.equal(sent[0].to,'+256750242627');
+  await assert.rejects(module.sendMessage('user_owner',{to:'+33612345678',from:'+447700900001',body:'Hi'}),error=>error.status===400&&/France \(\+33\) isn't supported/.test(error.message)&&/Uganda/.test(error.message));
+  await assert.rejects(module.sendMessage('user_owner',{to:'+2567502',from:'+447700900001',body:'Hi'}),error=>error.status===400&&/valid mobile number/.test(error.message));
+  process.env.SMS_EXTRA_COUNTRIES='';
+  const strict=messageModule({callingOnly:true});
+  await assert.rejects(strict.module.sendMessage('user_owner',{to:'+256750242627',from:'+447700900001',body:'Hi'}),error=>/Uganda \(\+256\) isn't supported/.test(error.message));
+  delete process.env.SMS_EXTRA_COUNTRIES;
 });

@@ -2,6 +2,7 @@ import "server-only";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { voiceService, voiceWebhookUrl } from "@/lib/voice-service";
 import { validateCallingDestination } from "@/lib/destination";
+import { callingCountries } from "@/lib/calling-countries";
 import { assertCanCall, setDoNotCall } from "@/lib/do-not-call-store";
 import { operatorCallerIds } from "@/lib/operator-caller-ids";
 import { legacyCallerOwner } from "@/lib/number-access";
@@ -28,11 +29,32 @@ export async function messageSenders(operatorId:string):Promise<CallerIdOption[]
   return (await operatorCallerIds(operatorId)).filter(option=>allowed.has(option.number));
 }
 
+// Texts can reach more countries than calls. Extra countries come from
+// SMS_EXTRA_COUNTRIES (default Uganda); Twilio SMS geo permissions must allow them too.
+function extraTextingCountries():string[]{
+  return (process.env.SMS_EXTRA_COUNTRIES??"UG").split(",").map(code=>code.trim().toUpperCase()).filter(code=>/^[A-Z]{2}$/.test(code));
+}
+export function textingCountries():string[]{
+  return [...new Set([...callingCountries.map(country=>country.code as string),...extraTextingCountries()])];
+}
+const regionName=(code:string)=>{try{return new Intl.DisplayNames(["en"],{type:"region"}).of(code)??code;}catch{return code;}};
+export function textDestination(value:unknown):{to:string}|{error:string}{
+  const calling=validateCallingDestination(value);
+  if(calling)return {to:calling};
+  const phone=typeof value==="string"&&e164.test(value)?parsePhoneNumberFromString(value):undefined;
+  if(phone?.isValid()&&phone.country&&extraTextingCountries().includes(phone.country)&&phone.number===value)return {to:phone.number};
+  const supported=new Intl.ListFormat("en",{type:"conjunction"}).format(textingCountries().map(regionName));
+  if(phone?.isValid()&&phone.country&&!textingCountries().includes(phone.country))
+    return {error:`VeilCall can text numbers in ${supported}. ${regionName(phone.country)} (+${phone.countryCallingCode}) isn't supported yet.`};
+  return {error:`Enter a valid mobile number in international format, starting with + and the country code. VeilCall can text numbers in ${supported}.`};
+}
+
 export async function sendMessage(operatorId:string,input:{to?:unknown;from?:unknown;body?:unknown}){
   if(!messagingEnabled())throw new MessageError("Text messaging is not enabled.",503);
   if(!premiumFeatureAccess(operatorId))throw new MessageError("Text messaging is not available on your plan yet.",403);
-  const to=validateCallingDestination(input.to);
-  if(!to)throw new MessageError("Enter a supported mobile number in international format.");
+  const destination=textDestination(input.to);
+  if("error" in destination)throw new MessageError(destination.error);
+  const to=destination.to;
   const body=validateMessageBody(input.body);
   if(!body)throw new MessageError("Write a message of up to 1,000 characters.");
   const sender=(await messageSenders(operatorId)).find(option=>option.number===input.from);
