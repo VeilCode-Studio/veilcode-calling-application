@@ -6,7 +6,7 @@ Webhooks are sent only for the workspace's own operators (the users in `CLERK_AL
 
 ## Setup
 
-1. Run n8n, for example with Docker: `docker run -it --rm -p 5678:5678 n8nio/n8n`.
+1. Create an n8n workspace: [n8n Cloud](https://n8n.io/pricing) (trial, then paid), or self-hosted n8n (free).
 2. In n8n, add a **Webhook** node: method `POST`, path `veilcall`. Copy its production URL.
 3. In Vercel (or `.env.local`), set:
    - `AUTOMATION_WEBHOOK_URL`: the n8n webhook URL (HTTPS; `http://localhost` only for local testing).
@@ -46,14 +46,15 @@ const crypto = require('crypto');
 const item = $input.first();
 const headers = item.json.headers;
 const raw = Buffer.from(item.binary.data.data, 'base64').toString('utf8');
-const expected = 'sha256=' + crypto.createHmac('sha256', $env.VEILCALL_WEBHOOK_SECRET)
+const SECRET = 'paste-your-AUTOMATION_WEBHOOK_SECRET-here'; // n8n Cloud cannot read env vars
+const expected = 'sha256=' + crypto.createHmac('sha256', SECRET)
   .update(`${headers['x-veilcall-timestamp']}.${raw}`).digest('hex');
 const fresh = Math.abs(Date.now() / 1000 - Number(headers['x-veilcall-timestamp'])) < 300;
 if (!fresh || expected !== headers['x-veilcall-signature']) throw new Error('Invalid VeilCall signature');
 return [{ json: JSON.parse(raw) }];
 ```
 
-(Self-hosted n8n needs `NODE_FUNCTION_ALLOW_BUILTIN=crypto` for `require('crypto')`.)
+On n8n Cloud, paste the secret into the Code node and keep the workflow private to your workspace. Self-hosted n8n can read it from an environment variable instead, and needs `NODE_FUNCTION_ALLOW_BUILTIN=crypto` for `require('crypto')`.
 
 ## Example workflows
 
