@@ -1,6 +1,14 @@
 import type {ServiceCheck,ServiceSnapshot} from '@/lib/service-health-types';
 const stale=(value:string|null,minutes:number,now:number)=>!value||!Number.isFinite(Date.parse(value))||now-Date.parse(value)>minutes*60000;
 const failed=(failure:string|null,success:string|null)=>!!failure&&(!success||Date.parse(failure)>Date.parse(success));
+const twilioNumbers='https://console.twilio.com/us1/develop/phone-numbers/manage/incoming';
+function smsWebhookCheck(w:NonNullable<ServiceSnapshot['smsWebhook']>):ServiceCheck{
+  const title='Incoming text replies',list=w.numbers.join(', ');
+  if(w.state==='ok')return {key:'sms-webhook',title,status:'ok',detail:'Replies to your texts reach VeilCall Messages.',href:'/console/messages'};
+  if(w.state==='elsewhere')return {key:'sms-webhook',title,status:'warning',detail:`Replies to ${list} go to ${w.currentHost??'no address'}, not VeilCall, so they will not appear in Messages and STOP replies will not reach your Do Not Call list. In Twilio, open the number and set "A message comes in" to ${w.expected??'your VeilCall address + /api/messages/inbound'} (HTTP POST).`,href:twilioNumbers};
+  if(w.state==='missing')return {key:'sms-webhook',title,status:'warning',detail:w.numbers.length?`${list} was not found in this Twilio account. Check TWILIO_SMS_NUMBERS.`:'Texting is on but no texting number is configured. Set TWILIO_SMS_NUMBERS or TWILIO_PHONE_NUMBER.',href:twilioNumbers};
+  return {key:'sms-webhook',title,status:'unknown',detail:'Twilio could not be asked where incoming texts are sent. Refresh to retry.',href:twilioNumbers};
+}
 export function serviceChecks(snapshot:ServiceSnapshot,thresholdCents:number,now=Date.now()):ServiceCheck[]{
   const s=snapshot;
   return [
@@ -13,6 +21,7 @@ export function serviceChecks(snapshot:ServiceSnapshot,thresholdCents:number,now
       detail:s.reminderFailures||s.staleReminders?`${s.reminderFailures} failed requests in the last 24 hours; ${s.staleReminders} pending for over 15 minutes. Review delivery settings and the scheduler.`:failed(s.reminderFailure,s.reminderCheck)?'The latest reminder worker check failed.':!s.reminderCheck?'Waiting for the first successful reminder worker check.':stale(s.reminderCheck,20,now)?'No successful reminder check in the last 20 minutes.':'Reminder processing checks are current. Provider acceptance does not confirm inbox delivery.',href:'https://github.com/VeilCode-Studio/veilcode-calling-application/actions/workflows/callback-email-reminders.yml'},
     {key:'retention',title:'Expired recording cleanup',status:s.overdueDeletions||failed(s.retentionFailure,s.retentionCheck)?'warning':!s.retentionCheck?'unknown':stale(s.retentionCheck,36*60,now)?'warning':'ok',
       detail:s.overdueDeletions?`${s.overdueDeletions} provider audio deletions need attention. Expired/deleted audio remains blocked in VeilCall.`:failed(s.retentionFailure,s.retentionCheck)?'The latest recording cleanup reported a failure.':!s.retentionCheck?'Waiting for the first successful daily recording cleanup.':stale(s.retentionCheck,36*60,now)?'No successful recording cleanup in the last 36 hours.':'Daily recording cleanup is current.',href:'/console/history'},
+    ...(s.smsWebhook?[smsWebhookCheck(s.smsWebhook)]:[]),
     {key:'payments',title:'Payment confirmation',status:s.paymentFailures?'warning':'ok',
       detail:s.paymentFailures?`${s.paymentFailures} verified live Stripe events have not completed processing. Review webhook deliveries in Stripe; do not ask customers to pay again.`:'No tracked live payment-processing failures are outstanding.',href:'/console/billing'},
   ];

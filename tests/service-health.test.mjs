@@ -60,7 +60,7 @@ test('preview cannot send service emails, and production uses only approved owne
   const job={operatorId:'owner',revision:4,leaseToken:'fixture-lease',payload:null};
   const service=loadModule('../src/lib/service-health-service.ts',{'server-only':{},
     '@/lib/voice-service':{voiceService:()=>({balance:{fetch:async()=>({accountSid:'ACfixture',balance:'1.00',currency:'USD'})}})},
-    '@/lib/number-access':{isNumberAdmin:id=>id==='owner'},'@/lib/email-recipient':{verifiedOperatorEmail:async id=>{assert.equal(id,'owner');return 'owner@example.invalid';}},
+    '@/lib/sms-webhook-check':{smsWebhookStatus:async()=>null},'@/lib/number-access':{isNumberAdmin:id=>id==='owner'},'@/lib/email-recipient':{verifiedOperatorEmail:async id=>{assert.equal(id,'owner');return 'owner@example.invalid';}},
     '@/lib/resend-mail':{...mail,sendReminderEmail:async(_key,payload,key)=>{sent.push({payload,key});return 'fixture-provider-id';}},'@/lib/service-health-rules':rules,
     '@/lib/service-health-store':{serviceSnapshot:async()=>({...healthy,settlementCheck:new Date().toISOString(),reminderCheck:new Date().toISOString(),retentionCheck:new Date().toISOString()}),ownerAlertPreference:async()=>({emailEnabled:true,thresholdCents:500}),
       claimOwnerAlert:async id=>{assert.equal(id,'owner');return job;},freezeOwnerAlert:async()=>true,finishOwnerAlert:async(_job,result)=>finished.push(result)},
@@ -71,4 +71,17 @@ test('preview cannot send service emails, and production uses only approved owne
     process.env.VERCEL_ENV='production';assert.equal((await service.runServiceHealthWorker()).accepted,1);
     assert.deepEqual(sent[0].payload.to,['owner@example.invalid']);assert.equal(sent[0].key,'veilcall-service/owner/4');assert.match(sent[0].payload.text,/Twilio account balance/);assert.deepEqual(finished,[{providerId:'fixture-provider-id'}]);
   }finally{for(const key of ['VERCEL_ENV','VEILCALL_ADMIN_USER_IDS','RESEND_API_KEY','RESEND_FROM_EMAIL','NEXT_PUBLIC_SITE_URL','TWILIO_ACCOUNT_SID']){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key];}}
+});
+
+test('owners are reminded when incoming texts do not reach VeilCall',()=>{
+  const base={...healthy,settlementCheck:stamp,reminderCheck:stamp,retentionCheck:stamp};
+  const expected='https://call.example.test/api/messages/inbound';
+  const check=webhook=>rules.serviceChecks({...base,smsWebhook:webhook},500,now).find(item=>item.key==='sms-webhook');
+  assert.equal(check(null),undefined);
+  assert.equal(check({state:'ok',numbers:['+447700900001'],currentHost:null,expected}).status,'ok');
+  const elsewhere=check({state:'elsewhere',numbers:['+447700900001'],currentHost:'api.elevenlabs.io',expected});
+  assert.equal(elsewhere.status,'warning');assert.match(elsewhere.detail,/api\.elevenlabs\.io/);assert.match(elsewhere.detail,/call\.example\.test\/api\/messages\/inbound/);
+  assert.match(elsewhere.href,/^https:\/\/console\.twilio\.com\//);
+  assert.equal(check({state:'unknown',numbers:['+447700900001'],currentHost:null,expected}).status,'unknown');
+  assert.equal(check({state:'missing',numbers:[],currentHost:null,expected:null}).status,'warning');
 });

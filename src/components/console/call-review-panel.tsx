@@ -16,6 +16,7 @@ import {statusPillVariant} from '@/lib/status-pill';
 import { RecordingPlayer } from "@/components/console/recording-player";
 import { FollowUpEditor } from "@/components/console/followup-editor";
 import { CallInsights } from "@/components/console/call-insights";
+import { CallTexts } from "@/components/console/call-texts";
 import type { CallReview, ReviewBookmark } from "@/lib/review-types";
 
 export function CallReviewPanel({ call, onDirtyChange, onUpdated }: {
@@ -53,6 +54,7 @@ export function CallReviewPanel({ call, onDirtyChange, onUpdated }: {
     <dl className="review-call-facts"><div><CalendarDays size={21}/><dt>Date & time</dt><dd>{new Date(call.startedAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}</dd></div><div><Clock3 size={21}/><dt>Conversation duration</dt><dd>{Math.floor(call.duration/60)}m {call.duration%60}s</dd></div><div><Headphones size={21}/><dt>Recording</dt><dd>{review.recordings.some(row=>!row.deletedAt)?review.recordings.filter(row=>!row.deletedAt).map(row=>row.channels===2?'2 channels':'Mono').join(', '):'No audio'}</dd></div><div><CheckCircle2 size={21}/><dt>Call status</dt><dd><Badge variant={statusPillVariant(call.status)}>{call.status.replaceAll('-',' ')}</Badge></dd></div></dl>
     {call.contactName&&<p className="review-peer-number">{callParticipant(call)}</p>}
     {review.transferredTo&&<p className="review-peer-number">Transferred to {review.transferredTo}</p>}
+    {target&&<CallTexts number={target.phone} name={call.contactName??null}/>}
     {missed&&target&&<Button asChild variant="info-soft" disabled={dirty||followUpDirty}><Link href={`/console?callback=${call.callSid}`} aria-disabled={dirty||followUpDirty} onClick={event=>{if(dirty||followUpDirty)event.preventDefault();}}>Open callback dialer</Link></Button>}
     {missed&&!target&&<p className="review-message">This caller&apos;s number is private or outside supported callback countries. You can still save a follow-up note.</p>}
     <Tabs value={detailTab} onValueChange={setDetailTab} className="review-tabs"><TabsList variant="line" aria-label="Call details"><TabsTrigger value="recording">Recording</TabsTrigger><TabsTrigger value="outcome">Outcome & follow-up</TabsTrigger><TabsTrigger value="quality">Quality review</TabsTrigger></TabsList>

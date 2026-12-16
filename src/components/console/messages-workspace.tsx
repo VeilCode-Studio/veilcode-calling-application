@@ -20,7 +20,7 @@ const pendingStatuses=["accepted","queued","sending","scheduled"];
 const statusLabel=(message:TextMessage)=>message.direction==="inbound"?"":message.status==="delivered"?"Delivered":isFailedMessage(message)?"Not delivered":message.status==="sent"?"Sent":"Sending…";
 type Notice={peer:string;name:string;reason:string|null};
 
-export function MessagesWorkspace({available,initialPeer}:{available:boolean;initialPeer:string|null}){
+export function MessagesWorkspace({available,initialPeer,initialName=null}:{available:boolean;initialPeer:string|null;initialName?:string|null}){
   const [senders,setSenders]=useState<CallerIdOption[]>([]);
   const [conversations,setConversations]=useState<Conversation[]>([]);
   const [messages,setMessages]=useState<TextMessage[]>([]);
@@ -87,6 +87,7 @@ export function MessagesWorkspace({available,initialPeer}:{available:boolean;ini
     finally{setSending(false);}
   }
   const active=conversations.find(item=>item.peer===peer);
+  const peerName=active?.contactName||(peer===initialPeer?initialName:null);
   const segments=messageSegments(body.trim());
   if(!available)return <div className="contacts-page messages-page shell"><MessagesTitle/><div className="history-empty"><h2>Text messaging isn&apos;t available yet.</h2><p>Texting is being prepared for customer workspaces. Calls, follow-ups and call history work as usual.</p></div></div>;
   return <div className="contacts-page messages-page shell">
@@ -110,10 +111,10 @@ export function MessagesWorkspace({available,initialPeer}:{available:boolean;ini
       <section className="messages-thread" aria-label="Conversation">
         <header className="messages-thread-head">{composing?<div className="messages-to-row"><Label className="messages-to" htmlFor="message-to">To<Input id="message-to" type="tel" inputMode="tel" value={draftPeer} maxLength={30} placeholder="+447700900123" onChange={event=>{setDraftPeer(event.target.value);setDraftName("");}}/></Label>
             <ContactPicker onSelect={contact=>{if(conversations.some(item=>item.peer===contact.phone)){open(contact.phone);return;}setDraftPeer(contact.phone);setDraftName(contact.name);setSendError("");editor.current?.focus();}}/></div>
-          :peer?<><div><h2>{active?.contactName||peer}</h2>{active?.contactName&&<p>{peer}</p>}</div><Button asChild variant="info-soft" size="sm"><Link href="/console"><Phone size={14}/>Open dialer</Link></Button></>
+          :peer?<><div><h2>{peerName||peer}</h2>{peerName&&<p>{peer}</p>}</div><Button asChild variant="info-soft" size="sm"><Link href="/console"><Phone size={14}/>Open dialer</Link></Button></>
           :<div><h2>Select a conversation</h2></div>}</header>
         <div className="messages-scroll" ref={thread}>
-          {!composing&&peer&&messages.length===0&&<p className="messages-hint">No messages in this conversation yet.</p>}
+          {!composing&&peer&&messages.length===0&&!loading&&<p className="messages-hint">You haven&apos;t texted {peerName||peer} yet. Write your first message below.</p>}
           {composing&&<p className="messages-hint">{draftName?<>Texting <strong>{draftName}</strong>. </>:"Pick a saved contact or enter a number in international format. "}Texts to numbers on your Do Not Call list are blocked, and anyone who replies STOP is added to it.</p>}
           {!composing&&messages.map(message=>{const failed=isFailedMessage(message);return <div key={message.sid} className="messages-bubble" data-direction={message.direction} data-failed={failed}>
             <p>{message.body}</p><span>{time(message.createdAt)}{statusLabel(message)&&` · ${statusLabel(message)}`}</span>

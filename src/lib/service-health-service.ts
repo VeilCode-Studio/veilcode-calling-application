@@ -2,6 +2,7 @@ import 'server-only';
 import {voiceService} from '@/lib/voice-service';
 import {isNumberAdmin} from '@/lib/number-access';
 import {verifiedOperatorEmail} from '@/lib/email-recipient';
+import {smsWebhookStatus} from '@/lib/sms-webhook-check';
 import {sendReminderEmail,MailError} from '@/lib/resend-mail';
 import {serviceChecks,serviceIssueSignature} from '@/lib/service-health-rules';
 import {serviceSnapshot,ownerAlertPreference,claimOwnerAlert,freezeOwnerAlert,finishOwnerAlert} from '@/lib/service-health-store';
@@ -18,9 +19,9 @@ export function serviceAlertMailConfig(){
   }catch{return null;}
 }
 export async function operationalSnapshot():Promise<ServiceSnapshot>{
-  const [snapshot,balance]=await Promise.all([serviceSnapshot(),Promise.resolve().then(()=>voiceService().balance.fetch()).catch(()=>null)]);
+  const [snapshot,balance,smsWebhook]=await Promise.all([serviceSnapshot(),Promise.resolve().then(()=>voiceService().balance.fetch()).catch(()=>null),smsWebhookStatus().catch(()=>null)]);
   const valid=balance?.accountSid===process.env.TWILIO_ACCOUNT_SID&&typeof balance?.balance==='string'&&/^-?\d+(\.\d+)?$/.test(balance.balance)&&Number.isFinite(Number(balance.balance))&&typeof balance.currency==='string'&&/^[a-z]{3}$/i.test(balance.currency);
-  return {...snapshot,balance:valid?Number(balance!.balance):null,currency:valid?balance!.currency.toUpperCase():null};
+  return {...snapshot,smsWebhook,balance:valid?Number(balance!.balance):null,currency:valid?balance!.currency.toUpperCase():null};
 }
 export async function ownerHealthReport(operatorId:string):Promise<ServiceHealthReport>{
   const [snapshot,preference,recipient]=await Promise.all([operationalSnapshot(),ownerAlertPreference(operatorId),verifiedOperatorEmail(operatorId).catch(()=>null)]);
