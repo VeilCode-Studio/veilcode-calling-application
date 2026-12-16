@@ -15,6 +15,7 @@ import {Tabs,TabsList,TabsTrigger,TabsContent} from '@/components/ui/tabs';
 import {statusPillVariant} from '@/lib/status-pill';
 import { RecordingPlayer } from "@/components/console/recording-player";
 import { FollowUpEditor } from "@/components/console/followup-editor";
+import { CallInsights } from "@/components/console/call-insights";
 import type { CallReview, ReviewBookmark } from "@/lib/review-types";
 
 export function CallReviewPanel({ call, onDirtyChange, onUpdated }: {
@@ -51,6 +52,7 @@ export function CallReviewPanel({ call, onDirtyChange, onUpdated }: {
     <div className="review-panel-heading"><div className="review-identity"><span className="review-identity-icon">{call.direction==='inbound'?<PhoneIncoming size={26}/>:<PhoneOutgoing size={26}/>}</span><div><h2>{call.contactName||callParticipant(call)||'Unknown caller'}</h2><p>{call.direction==='inbound'?'Incoming call':'Outgoing call'}<span aria-hidden="true">{"\u00b7"}</span><Badge variant={missed?'warning':statusPillVariant(call.status)}>{missed?'Missed':call.status.replaceAll('-',' ')}</Badge></p></div></div><Button variant="outline" type="button" size="sm" disabled={loading} aria-label="Refresh recording availability" onClick={()=>{setLoading(true);refresh().catch(issue=>setMessage(issue.message)).finally(()=>{if(mounted.current)setLoading(false);});}}><RefreshCw size={15}/><span>Sync</span></Button></div>
     <dl className="review-call-facts"><div><CalendarDays size={21}/><dt>Date & time</dt><dd>{new Date(call.startedAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}</dd></div><div><Clock3 size={21}/><dt>Conversation duration</dt><dd>{Math.floor(call.duration/60)}m {call.duration%60}s</dd></div><div><Headphones size={21}/><dt>Recording</dt><dd>{review.recordings.some(row=>!row.deletedAt)?review.recordings.filter(row=>!row.deletedAt).map(row=>row.channels===2?'2 channels':'Mono').join(', '):'No audio'}</dd></div><div><CheckCircle2 size={21}/><dt>Call status</dt><dd><Badge variant={statusPillVariant(call.status)}>{call.status.replaceAll('-',' ')}</Badge></dd></div></dl>
     {call.contactName&&<p className="review-peer-number">{callParticipant(call)}</p>}
+    {review.transferredTo&&<p className="review-peer-number">Transferred to {review.transferredTo}</p>}
     {missed&&target&&<Button asChild variant="info-soft" disabled={dirty||followUpDirty}><Link href={`/console?callback=${call.callSid}`} aria-disabled={dirty||followUpDirty} onClick={event=>{if(dirty||followUpDirty)event.preventDefault();}}>Open callback dialer</Link></Button>}
     {missed&&!target&&<p className="review-message">This caller&apos;s number is private or outside supported callback countries. You can still save a follow-up note.</p>}
     <Tabs value={detailTab} onValueChange={setDetailTab} className="review-tabs"><TabsList variant="line" aria-label="Call details"><TabsTrigger value="recording">Recording</TabsTrigger><TabsTrigger value="outcome">Outcome & follow-up</TabsTrigger><TabsTrigger value="quality">Quality review</TabsTrigger></TabsList>
@@ -59,7 +61,7 @@ export function CallReviewPanel({ call, onDirtyChange, onUpdated }: {
     <div className="review-section-title"><h3>Recordings</h3><span>{loading ? "Checking availability…" : `${review.recordings.length} recording${review.recordings.length === 1 ? "" : "s"}`}</span></div>
     {loading && review.recordings.length===0 && <div className="grid gap-3" role="status" aria-label="Checking recording availability"><Skeleton className="h-16 w-full rounded-lg"/><Skeleton className="h-3 w-44 max-w-full"/></div>}
     {!loading && review.recordings.length === 0 && <div className="review-no-audio"><Badge variant="neutral">No recording</Badge><p>Unrecorded calls cannot be recovered. For future calls, confirm consent and use Start recording in the dialer.</p></div>}
-    {review.recordings.map((recording) => <RecordingPlayer enhanced key={recording.sid} recording={recording}
+    {review.recordings.map((recording) => <div key={recording.sid}><RecordingPlayer enhanced recording={recording}
       bookmarks={bookmarks.filter((item) => item.recordingSid === recording.sid)}
       onBookmark={(seconds) => {
         if (saving) return;
@@ -73,7 +75,7 @@ export function CallReviewPanel({ call, onDirtyChange, onUpdated }: {
           if (!response.ok) throw new Error(data.error || "Recording deletion could not be confirmed.");
           if (mounted.current) setMessage("Recording deleted. Your notes and rating remain saved separately.");
         } catch (issue) { if (mounted.current) setMessage(issue instanceof Error ? issue.message : "Delete failed."); }
-      }}/>)}
+      }}/>{recording.status==="completed"&&!recording.deletedAt&&<CallInsights recordingSid={recording.sid}/>}</div>)}
     </TabsContent><TabsContent value="quality" forceMount><div className="review-section-title"><h3><Star size={18}/> Quality review</h3><Badge variant={dirty?'warning':'info'}>{dirty ? "Unsaved changes" : "Personal notes"}</Badge></div>
     <Label className="review-field">Call quality<Select value={rating===null ? "unrated" : String(rating)} disabled={saving} onValueChange={value=>{setRating(value==="unrated" ? null : Number(value));changed();}}>
       <SelectTrigger aria-label="Call quality"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="unrated">Not rated</SelectItem>{[1,2,3,4,5].map((value) => <SelectItem key={value} value={String(value)}>{value} / 5{value === 1 ? " — Poor" : value === 5 ? " — Excellent" : ""}</SelectItem>)}</SelectContent></Select></Label>

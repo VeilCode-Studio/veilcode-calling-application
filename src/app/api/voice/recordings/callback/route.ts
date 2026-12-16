@@ -4,8 +4,10 @@ import { saveProviderRecording } from "@/lib/review-service";
 import { callSidPattern, recordingSidPattern } from "@/lib/review-validation";
 import { after } from "next/server";
 import { captureCallCost } from "@/lib/call-cost-service";
+import { automaticInsight } from "@/lib/ai-insights";
+import { aiInsightsAutomatic } from "@/lib/premium-features";
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 300;
 export async function POST(request: Request) {
   try {
     const params = await verifiedVoiceWebhook(request,"/api/voice/recordings/callback");
@@ -17,6 +19,10 @@ export async function POST(request: Request) {
     if (["completed","absent"].includes(recording.status)) after(async()=>{
       try { await captureCallCost(recording.callSid); }
       catch { console.error("Recording cost capture is temporarily unavailable."); }
+    });
+    if (recording.status === "completed" && aiInsightsAutomatic()) after(async()=>{
+      try { await automaticInsight(recording.sid); }
+      catch { console.error("Automatic call insights are temporarily unavailable."); }
     });
     return new Response(null,{status:204});
   } catch { return new Response("Recording callback unavailable",{status:503}); }

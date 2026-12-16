@@ -15,6 +15,7 @@ import { ArrowRight, Delete, Mic, MicOff, Phone, PhoneOff, Settings2, Volume2 } 
 import { CountrySelector } from "@/components/console/country-selector";
 import { CallerIdSelector } from "@/components/console/caller-id-selector";
 import { RecordingControls } from "@/components/console/recording-controls";
+import { TransferControl } from "@/components/console/transfer-control";
 import { CallWrapUpPanel } from "@/components/console/call-wrapup-panel";
 import type { CallerIdOption } from "@/lib/caller-id-types";
 import { callingCountries, normalizeDialingNumber, type DialingCountry } from "@/lib/calling-countries";
@@ -371,6 +372,7 @@ export function Dialer({ configured, setupIssues, callerIds, recordingEnabled, r
           : <Button variant="ghost" type="button" className="terminal-call" onClick={() => void dial()} disabled={!configured || wrapUpBusy}>
               <Phone size={19}/> Place call <ArrowRight className="terminal-call-arrow" size={19}/>
             </Button>}
+        {state === "connected" && callSid && !paid && <TransferControl callSid={callSid} defaultPrefix={selectedCountry.prefix}/>}
         {state === "connected" && <Button variant="ghost" type="button" className="terminal-mute" onClick={toggleMute} aria-label={muted ? "Unmute microphone" : "Mute microphone"}>{muted ? <MicOff size={19}/> : <Mic size={19}/>} {muted ? "Unmute" : "Mute"}</Button>}
         {!isBusy&&<><Button variant="ghost" type="button" className="terminal-device-button" onClick={openAudioSettings} aria-label="Check microphone" title="Check microphone"><Mic size={20}/></Button><Button variant="ghost" type="button" className="terminal-device-button" onClick={openAudioSettings} aria-label="Audio settings" title="Audio settings"><Settings2 size={20}/></Button></>}
       </div>

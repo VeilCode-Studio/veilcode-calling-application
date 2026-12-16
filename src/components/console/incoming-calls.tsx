@@ -10,6 +10,7 @@ import {Button} from '@/components/ui/button';
 import {Badge} from '@/components/ui/badge';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {RecordingControls} from '@/components/console/recording-controls';
+import {TransferControl} from '@/components/console/transfer-control';
 import {PhoneIncoming,Radio} from 'lucide-react';
 
 export function IncomingCalls(){
@@ -125,7 +126,7 @@ export function IncomingCalls(){
         {state==='ringing'?<><Button disabled={answering} onClick={()=>void answer()}>{answering?'Preparing audio...':'Answer'}</Button>{answerError&&<Button variant="info-soft" disabled={answering} onClick={()=>void answer(true)}>Answer with system defaults</Button>}<Button variant="outline" onClick={()=>current.current?.reject()}>Decline</Button></>:<><Button variant="outline" onClick={()=>{current.current?.mute(!muted);setMuted(!muted);}}>{muted?'Unmute':'Mute'}</Button><Button variant="destructive" onClick={()=>current.current?.disconnect()}>Hang up</Button></>}
       </div>
       {qualityCall&&<CallQualityNotice key={qualityEpoch} call={qualityCall}/>}
-      {state==='connected'&&rootSid&&<RecordingControls callSid={rootSid} enabled={recordingEnabled}/>}
+      {state==='connected'&&rootSid&&<TransferControl callSid={rootSid} className="incoming-transfer"/>}{state==='connected'&&rootSid&&<RecordingControls callSid={rootSid} enabled={recordingEnabled}/>}
       <p className="text-xs text-muted-foreground">Incoming calls appear in <Link href="/console/history" className="underline">Call history</Link>.</p>
     </DialogContent></Dialog>
   </div>;

@@ -18,6 +18,9 @@ export const requestLimits={
   'billing-portal':{limit:10,seconds:600},
   'contact-import':{limit:20,seconds:600},
   'do-not-call-change':{limit:60,seconds:600},
+  'ai-insight':{limit:20,seconds:3600},
+  'call-transfer':{limit:10,seconds:600},
+  'sms-send':{limit:30,seconds:600},
 } as const;
 export type RequestAction=keyof typeof requestLimits;
 export async function consumeRequestQuota(operatorId:string,action:RequestAction):Promise<{allowed:boolean;retryAfter:number}>{

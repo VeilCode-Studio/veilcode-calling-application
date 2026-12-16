@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Phone, CreditCard, Headset, ArrowUpRight } from "lucide-react";
+import { Phone, CreditCard, Headset, ArrowUpRight, MessageSquareText } from "lucide-react";
+import { useFeatures } from "@/lib/use-features";
 import { consoleDestinationActive, consoleDestinations } from "@/lib/console-navigation";
 import { useCompactNavigation } from "@/hooks/use-compact-navigation";
 import {Button} from '@/components/ui/button';
@@ -17,6 +18,7 @@ import {
 
 export function AppSidebar({admin=false}:{admin?:boolean}) {
   const pathname = usePathname();
+  const features = useFeatures();
   const { setOpenMobile } = useSidebar();
   const compact=useCompactNavigation();
   if (compact) return null;
@@ -35,6 +37,7 @@ export function AppSidebar({admin=false}:{admin?:boolean}) {
               </SidebarMenuButton>
               {href==="/console/followups" && <CallbackSidebarCount />}
             </SidebarMenuItem>)}
+            {features.messages && <SidebarMenuItem><SidebarMenuButton asChild isActive={pathname.startsWith("/console/messages")} tooltip="Messages"><Link href="/console/messages" aria-current={pathname.startsWith("/console/messages")?"page":undefined} onClick={() => setOpenMobile(false)}><MessageSquareText aria-hidden="true"/><span>Messages</span></Link></SidebarMenuButton></SidebarMenuItem>}
           </SidebarMenu>
         </nav>
       </SidebarGroup>

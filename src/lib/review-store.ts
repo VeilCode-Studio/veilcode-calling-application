@@ -29,7 +29,7 @@ export async function storeCall(call: CallMetadata) {
 const recordingJson = `jsonb_build_object('sid',r.recording_sid,'status',r.status,'duration',r.duration_seconds,
   'kind',r.kind,'channels',r.channels,'createdAt',r.created_at,'expiresAt',r.expires_at,'deletedAt',r.deleted_at)`;
 const callSelect = `SELECT c.call_sid AS "callSid",c.to_number AS "to",c.from_number AS "from",c.country,c.direction,
-  c.started_at AS "startedAt",c.status,c.duration_seconds AS duration,c.notes,c.rating,c.bookmarks,
+  c.started_at AS "startedAt",c.status,c.duration_seconds AS duration,c.notes,c.rating,c.bookmarks,c.transferred_to AS "transferredTo",
   (SELECT p.name FROM veilcall_contacts p WHERE p.operator_id=c.operator_id AND p.phone_number=${callParticipantSql} LIMIT 1) AS "contactName",
   COALESCE((SELECT jsonb_agg(${recordingJson} ORDER BY r.created_at) FROM veilcall_recordings r
     WHERE r.call_sid=c.call_sid),'[]'::jsonb) AS recordings FROM veilcall_calls c`;
@@ -105,6 +105,8 @@ export async function getOwnedRecording(sid: string, operatorId: string): Promis
   return result.rows[0] ? { ...result.rows[0].recording, callSid: result.rows[0].callSid } : null;
 }
 export async function tombstoneRecording(sid: string) {
+  // A transcript and summary are derived from the audio and are removed with it.
+  await reviewDatabase().query("DELETE FROM veilcall_recording_insights WHERE recording_sid=$1",[sid]);
   await reviewDatabase().query(`UPDATE veilcall_recordings SET deleted_at=COALESCE(deleted_at,now()),deletion_pending=true,updated_at=now()
     WHERE recording_sid=$1`,[sid]);
 }

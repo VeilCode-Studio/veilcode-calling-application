@@ -5,6 +5,7 @@ import { reviewDatabase } from "@/lib/review-db";
 import { callSidPattern } from "@/lib/review-validation";
 import { after } from "next/server";
 import { captureCallCost } from "@/lib/call-cost-service";
+import { emitCallEnded } from "@/lib/automation-webhooks";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 export async function POST(request: Request) {
@@ -22,6 +23,7 @@ export async function POST(request: Request) {
       try { await wakeTwilioSettlement(params.AccountSid,params.ParentCallSid);await reconcileTwilioSettlements(params.ParentCallSid); }catch{console.error('Settlement remains queued.');}
       try { await captureCallCost(params.ParentCallSid); }
       catch { console.error("Call cost capture is temporarily unavailable."); }
+      try { await emitCallEnded(params.ParentCallSid); } catch { console.error("Automation webhook is temporarily unavailable."); }
     });
     return new Response(null,{status:204});
   } catch { return new Response("Call status storage unavailable",{status:503}); }
