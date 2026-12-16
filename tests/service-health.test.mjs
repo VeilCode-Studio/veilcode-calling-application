@@ -60,7 +60,7 @@ test('preview cannot send service emails, and production uses only approved owne
   const job={operatorId:'owner',revision:4,leaseToken:'fixture-lease',payload:null};
   const service=loadModule('../src/lib/service-health-service.ts',{'server-only':{},
     '@/lib/voice-service':{voiceService:()=>({balance:{fetch:async()=>({accountSid:'ACfixture',balance:'1.00',currency:'USD'})}})},
-    '@/lib/sms-webhook-check':{smsWebhookStatus:async()=>null},'@/lib/number-access':{isNumberAdmin:id=>id==='owner'},'@/lib/email-recipient':{verifiedOperatorEmail:async id=>{assert.equal(id,'owner');return 'owner@example.invalid';}},
+    '@/lib/sms-webhook-check':{smsWebhookStatus:async()=>null},'@/lib/automation-webhooks':{automationTarget:()=>null},'@/lib/number-access':{isNumberAdmin:id=>id==='owner'},'@/lib/email-recipient':{verifiedOperatorEmail:async id=>{assert.equal(id,'owner');return 'owner@example.invalid';}},
     '@/lib/resend-mail':{...mail,sendReminderEmail:async(_key,payload,key)=>{sent.push({payload,key});return 'fixture-provider-id';}},'@/lib/service-health-rules':rules,
     '@/lib/service-health-store':{serviceSnapshot:async()=>({...healthy,settlementCheck:new Date().toISOString(),reminderCheck:new Date().toISOString(),retentionCheck:new Date().toISOString()}),ownerAlertPreference:async()=>({emailEnabled:true,thresholdCents:500}),
       claimOwnerAlert:async id=>{assert.equal(id,'owner');return job;},freezeOwnerAlert:async()=>true,finishOwnerAlert:async(_job,result)=>finished.push(result)},
@@ -80,8 +80,19 @@ test('owners are reminded when incoming texts do not reach VeilCall',()=>{
   assert.equal(check(null),undefined);
   assert.equal(check({state:'ok',numbers:['+447700900001'],currentHost:null,expected}).status,'ok');
   const elsewhere=check({state:'elsewhere',numbers:['+447700900001'],currentHost:'api.elevenlabs.io',expected});
-  assert.equal(elsewhere.status,'warning');assert.match(elsewhere.detail,/api\.elevenlabs\.io/);assert.match(elsewhere.detail,/call\.example\.test\/api\/messages\/inbound/);
+  assert.equal(elsewhere.status,'unknown');assert.equal(elsewhere.due,'2027-01-18');
+  const late=rules.serviceChecks({...base,smsWebhook:{state:'elsewhere',numbers:['+447700900001'],currentHost:'api.elevenlabs.io',expected}},500,Date.parse('2027-01-18T09:00:00Z')).find(item=>item.key==='sms-webhook');
+  assert.equal(late.status,'warning');assert.match(elsewhere.detail,/api\.elevenlabs\.io/);assert.match(elsewhere.detail,/call\.example\.test\/api\/messages\/inbound/);
   assert.match(elsewhere.href,/^https:\/\/console\.twilio\.com\//);
   assert.equal(check({state:'unknown',numbers:['+447700900001'],currentHost:null,expected}).status,'unknown');
   assert.equal(check({state:'missing',numbers:[],currentHost:null,expected:null}).status,'warning');
+});
+
+test('the n8n launch task is due before the submission and done once configured',()=>{
+  const base={...healthy,settlementCheck:stamp,reminderCheck:stamp,retentionCheck:stamp};
+  const check=(configured,at=now)=>rules.serviceChecks({...base,automationConfigured:configured},500,at).find(item=>item.key==='automation');
+  assert.equal(rules.serviceChecks(base,500,now).find(item=>item.key==='automation'),undefined);
+  assert.equal(check(false).status,'unknown');assert.equal(check(false).due,'2027-01-14');
+  assert.equal(check(false,Date.parse('2027-01-14T08:00:00Z')).status,'warning');
+  assert.equal(check(true).status,'ok');assert.equal(check(true).due,undefined);
 });
