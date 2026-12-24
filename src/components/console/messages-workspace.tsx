@@ -11,7 +11,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { WorkspaceSkeleton } from "@/components/console/workspace-skeleton";
 import { ContactPicker } from "@/components/console/contact-picker";
-import { failureReason, isFailedMessage, maxMessageLength, messageSegments, type Conversation, type TextMessage } from "@/lib/message-values";
+import { failureReason, isFailedMessage, isPhonePeer, maxMessageLength, messageSegments, type Conversation, type TextMessage } from "@/lib/message-values";
 import type { CallerIdOption } from "@/lib/caller-id-types";
 import "./messages-workspace.css";
 
@@ -88,6 +88,7 @@ export function MessagesWorkspace({available,initialPeer,initialName=null}:{avai
   }
   const active=conversations.find(item=>item.peer===peer);
   const peerName=active?.contactName||(peer===initialPeer?initialName:null);
+  const canReply=composing||(!!peer&&isPhonePeer(peer));
   const segments=messageSegments(body.trim());
   if(!available)return <div className="contacts-page messages-page shell"><MessagesTitle/><div className="history-empty"><h2>Text messaging isn&apos;t available yet.</h2><p>Texting is being prepared for customer workspaces. Calls, follow-ups and call history work as usual.</p></div></div>;
   return <div className="contacts-page messages-page shell">
@@ -111,7 +112,7 @@ export function MessagesWorkspace({available,initialPeer,initialName=null}:{avai
       <section className="messages-thread" aria-label="Conversation">
         <header className="messages-thread-head">{composing?<div className="messages-to-row"><Label className="messages-to" htmlFor="message-to">To<Input id="message-to" type="tel" inputMode="tel" value={draftPeer} maxLength={30} placeholder="+447700900123" onChange={event=>{setDraftPeer(event.target.value);setDraftName("");}}/></Label>
             <ContactPicker onSelect={contact=>{if(conversations.some(item=>item.peer===contact.phone)){open(contact.phone);return;}setDraftPeer(contact.phone);setDraftName(contact.name);setSendError("");editor.current?.focus();}}/></div>
-          :peer?<><div><h2>{peerName||peer}</h2>{peerName&&<p>{peer}</p>}</div><Button asChild variant="info-soft" size="sm"><Link href="/console"><Phone size={14}/>Open dialer</Link></Button></>
+          :peer?<><div><h2>{peerName||peer}</h2>{peerName&&<p>{peer}</p>}</div>{canReply&&<Button asChild variant="info-soft" size="sm"><Link href="/console"><Phone size={14}/>Open dialer</Link></Button>}</>
           :<div><h2>Select a conversation</h2></div>}</header>
         <div className="messages-scroll" ref={thread}>
           {!composing&&peer&&messages.length===0&&!loading&&<p className="messages-hint">You haven&apos;t texted {peerName||peer} yet. Write your first message below.</p>}
@@ -121,7 +122,8 @@ export function MessagesWorkspace({available,initialPeer,initialName=null}:{avai
             {failed&&<div className="messages-failure" role="note"><AlertCircle size={13} aria-hidden="true"/><span>{failureReason(message.errorCode)}</span><Button size="xs" variant="outline" onClick={()=>retry(message)}><RotateCcw/>Retry</Button></div>}
           </div>;})}
         </div>
-        {(composing||peer)&&<form className="messages-composer" onSubmit={event=>{event.preventDefault();void send();}}>
+        {peer&&!canReply&&<p className="messages-hint messages-no-reply">This sender uses a short code or name, so you can&apos;t reply from VeilCall.</p>}
+        {canReply&&<form className="messages-composer" onSubmit={event=>{event.preventDefault();void send();}}>
           {senders.length>1&&<Select value={from} onValueChange={setFrom}><SelectTrigger aria-label="Send from" className="messages-from"><SelectValue placeholder="Send from"/></SelectTrigger><SelectContent>{senders.map(item=><SelectItem key={item.number} value={item.number}>{item.label} · {item.number}</SelectItem>)}</SelectContent></Select>}
           {senders.length===0&&<p className="messages-hint" role="alert">No texting number is set up. Add an SMS-capable Twilio number to TWILIO_SMS_NUMBERS.</p>}
           <Textarea ref={editor} aria-label="Message" aria-invalid={!!sendError} aria-describedby={sendError?"message-send-error":undefined} value={body} maxLength={maxMessageLength} rows={3} placeholder="Write a message…" disabled={sending||!senders.length} onChange={event=>{setBody(event.target.value);if(sendError)setSendError("");}} onKeyDown={event=>{if(event.key==="Enter"&&(event.metaKey||event.ctrlKey)){event.preventDefault();void send();}}}/>

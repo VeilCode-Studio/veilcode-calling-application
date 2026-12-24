@@ -24,6 +24,10 @@ export function failureReason(code:string|null|undefined):string{
   return (code&&failureReasons[code])||'The carrier did not deliver this message.';
 }
 export const maxMessageLength=1000;
+// Texts can come from a full number, a short code ("12345") or a name ("AWS").
+// Only full numbers can be texted or called back. Matches migration 024.
+export const isPhonePeer=(value:string)=>/^\+[1-9]\d{1,14}$/.test(value);
+export const isMessagePeer=(value:string)=>isPhonePeer(value)||/^[A-Za-z0-9][A-Za-z0-9 ._&-]{0,14}$/.test(value);
 const optOutWords=new Set(['STOP','STOPALL','UNSUBSCRIBE','CANCEL','END','QUIT','OPTOUT','REVOKE']);
 export function isOptOut(body:string):boolean{return optOutWords.has(body.trim().toUpperCase().replace(/[^A-Z]/g,''));}
 export function validateMessageBody(value:unknown):string|null{

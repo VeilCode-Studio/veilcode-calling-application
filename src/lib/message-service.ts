@@ -8,7 +8,7 @@ import { operatorCallerIds } from "@/lib/operator-caller-ids";
 import { legacyCallerOwner } from "@/lib/number-access";
 import { messagingEnabled, premiumFeatureAccess } from "@/lib/premium-features";
 import { saveMessage } from "@/lib/message-store";
-import { failureReason, isOptOut, validateMessageBody } from "@/lib/message-values";
+import { failureReason, isMessagePeer, isOptOut, validateMessageBody } from "@/lib/message-values";
 import type { CallerIdOption } from "@/lib/caller-id-types";
 import { emitAutomationEvent } from "@/lib/automation-webhooks";
 
@@ -80,7 +80,7 @@ export async function sendMessage(operatorId:string,input:{to?:unknown;from?:unk
 export async function receiveMessage(params:Record<string,string>){
   const owner=legacyCallerOwner();
   const to=params.To??"",from=params.From??"",sid=params.MessageSid??params.SmsSid??"";
-  if(!owner||!messagingEnabled()||!/^(SM|MM)[0-9a-f]{32}$/i.test(sid)||!e164.test(from))return;
+  if(!owner||!messagingEnabled()||!/^(SM|MM)[0-9a-f]{32}$/i.test(sid)||!isMessagePeer(from))return;
   if(!configuredSmsNumbers().includes(to))return;
   const media=Number(params.NumMedia||0);
   const body=`${(params.Body??"").slice(0,1500)}${media>0?`${params.Body?"\n":""}[${media} attachment${media===1?"":"s"} not shown]`:""}`;

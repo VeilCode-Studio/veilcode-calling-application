@@ -202,3 +202,17 @@ test('texts reach Uganda by default and name the supported countries when refuse
   await assert.rejects(strict.module.sendMessage('user_owner',{to:'+256750242627',from:'+447700900001',body:'Hi'}),error=>/Uganda \(\+256\) isn't supported/.test(error.message));
   delete process.env.SMS_EXTRA_COUNTRIES;
 });
+
+test('texts from short codes and named senders are kept, and malformed senders are ignored',async()=>{
+  for(const From of ['72975','AWS','Amazon AWS']){
+    const {module,saved,dnc}=messageModule();
+    await module.receiveMessage({...inbound,From,Body:'Your AWS verification code is 0000'});
+    assert.equal(saved[0].peer,From);assert.equal(saved[0].direction,'inbound');assert.equal(dnc.length,0);
+    assert.equal(messages.isPhonePeer(From),false);
+  }
+  for(const From of ['','+0123','<script>','a'.repeat(16)]){
+    const {module,saved}=messageModule();await module.receiveMessage({...inbound,From});assert.equal(saved.length,0);
+  }
+  const {module}=messageModule();
+  await assert.rejects(module.sendMessage('user_owner',{to:'72975',from:'+447700900001',body:'Hi'}),error=>error.status===400);
+});

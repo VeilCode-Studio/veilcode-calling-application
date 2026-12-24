@@ -52,3 +52,4 @@
 .messages-send-error svg{flex:none;margin-top:2px}
 .messages-notice{margin-bottom:16px;border-color:#f3c6bb;background:#fff7f5}
 .messages-notice-actions{display:flex;gap:8px;margin-top:6px}
+.messages-no-reply{margin:0;padding:16px 20px;border-top:1px solid #edf2ee}
