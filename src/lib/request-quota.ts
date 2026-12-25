@@ -19,6 +19,7 @@ export const requestLimits={
   'contact-import':{limit:20,seconds:600},
   'do-not-call-change':{limit:60,seconds:600},
   'ai-insight':{limit:20,seconds:3600},
+  'agent-practice':{limit:60,seconds:600},
   'call-transfer':{limit:10,seconds:600},
   'sms-send':{limit:30,seconds:600},
 } as const;

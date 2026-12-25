@@ -4,6 +4,8 @@
 
 The [customer access and billing sandbox](docs/billing-pilot.md) adds owner-reviewed workspace approval, shadcn billing screens, test subscriptions/top-ups, signed payment webhooks and a calling-credit simulator. Live payments and paid customer calling remain disabled. The server selects `STRIPE_PROD_API_KEY` for Vercel Production and `STRIPE_TEST_API_KEY` for local/Preview; commercial pricing remains a [proposal](docs/billing.md).
 
+[AI agents](docs/ai-agents.md) answer calls with Twilio ConversationRelay. Give an agent a persona, teach it products, practise with it, correct it, then publish. Migration `025_ai_agents.sql` and `AI_AGENTS_ENABLED` are required.
+
 Callback reminders are available throughout the workspace: due notices, a Follow-ups badge, persistent dismissal, snooze, reschedule, completion, and dialer shortcuts. See [callback reminders](docs/callback-reminders.md) for behavior, migration, and validation details.
 
 Operators can also opt into [email reminders](docs/callback-email-reminders.md) through Reminders. Resend delivers to verified account emails; GitHub Actions is configured to check due callbacks about every five minutes while the app is closed. Confirm a successful **schedule** event in Actions before relying on automatic delivery; a successful push or manual check only verifies that invocation.

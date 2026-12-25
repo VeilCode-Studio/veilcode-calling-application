@@ -13,6 +13,9 @@ export function aiInsightsEnabled():boolean {
 export function aiInsightsAutomatic():boolean {
   return aiInsightsEnabled() && process.env.AI_INSIGHTS_AUTO==="true";
 }
+export function aiAgentsEnabled():boolean {
+  return process.env.AI_AGENTS_ENABLED==="true" && Boolean(process.env.OPENAI_API_KEY?.trim());
+}
 export function callTransferEnabled():boolean {
   return process.env.CALL_TRANSFER_ENABLED==="true";
 }

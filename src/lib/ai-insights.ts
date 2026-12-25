@@ -39,6 +39,7 @@ async function transcribe(audio:Blob):Promise<string>{
   return typeof result.text==="string"?result.text.trim().slice(0,maxTranscriptCharacters):"";
 }
 
+export async function summariseConversation(transcript:string){return summarise(transcript,"conversation");}
 async function summarise(transcript:string,kind:"conversation"|"voicemail"){
   const result=await openAi("/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({model:summaryModel(),temperature:0.2,response_format:{type:"json_object"},messages:summaryPrompt(transcript,kind)})}) as {choices?:{message?:{content?:unknown}}[]};

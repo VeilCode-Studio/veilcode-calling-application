@@ -17,9 +17,9 @@ test('voicemail never records without a signed callback, digit 1 and a newly acc
   }
 });
 test('unanswered callers hear the purpose, retention period and an explicit choice before any recording',async()=>{
-  const route=loadModule('../src/app/api/voice/inbound/result/route.ts',{'twilio':twilio,'next/server':{after:()=>{}},'@/lib/voice-webhook':{verifiedVoiceWebhook:async()=>({CallSid:sid,DialCallStatus:'no-answer',DialCallDuration:'0'})},
-    '@/lib/review-db':{reviewDatabase:()=>({query:async()=>({rowCount:1})})},'@/lib/review-validation':{...validation,retentionDays:()=>30},'@/lib/call-cost-service':{},
-    '@/lib/voicemail-store':{offerVoicemail:async()=>true},'@/lib/voice-service':{voiceWebhookUrl:path=>'https://app.test'+path}});
+  const prompt=loadModule('../src/lib/voicemail-prompt.ts',{'server-only':{},'@/lib/voicemail-store':{offerVoicemail:async()=>true},'@/lib/voice-service':{voiceWebhookUrl:path=>'https://app.test'+path},'@/lib/review-validation':{retentionDays:()=>30}});
+  const route=loadModule('../src/app/api/voice/inbound/result/route.ts',{'@/lib/agent-calls':{connectAgent:async()=>false},'@/lib/voicemail-prompt':prompt,'twilio':twilio,'next/server':{after:()=>{}},'@/lib/voice-webhook':{verifiedVoiceWebhook:async()=>({CallSid:sid,DialCallStatus:'no-answer',DialCallDuration:'0'})},
+    '@/lib/review-db':{reviewDatabase:()=>({query:async()=>({rowCount:1,rows:[{operatorId:'user_owner'}]})})},'@/lib/review-validation':validation,'@/lib/call-cost-service':{}});
   const xml=await (await route.POST(request())).text();assert.match(xml,/<Gather /);assert.match(xml,/private voicemail/);assert.match(xml,/30 days, press 1/);assert.doesNotMatch(xml,/<Record /);
 });
 test('voicemail callbacks ignore supplied media URLs and require canonical call, account, source and stored consent',async()=>{

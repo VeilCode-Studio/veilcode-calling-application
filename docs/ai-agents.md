@@ -1,0 +1,46 @@
+# AI agents
+
+An agent answers phone calls as a persona you define, using product facts and lessons you teach it. Open it at `/console/agents`.
+
+## How it works
+
+1. A caller dials the workspace number. Twilio calls `/api/voice/inbound`.
+2. The agent picks up at once (**Answers every call**) or after the browser goes unanswered (**Answers calls you miss**).
+3. TwiML opens `<Connect><ConversationRelay>`. Twilio handles speech recognition and the voice, and exchanges text over a WebSocket at `/api/voice/agent/socket`.
+4. The server streams replies from OpenAI. The agent can end the call or pass the caller to the owner's browser.
+5. The transcript is saved, summarised and shown under **Calls**.
+
+If the agent cannot start, the call rings the browser as usual.
+
+## Training
+
+- **Persona:** name, business, role, goal, tone, opening line, rules and voice.
+- **Products:** summary, price, benefits, common questions and objections.
+- **Practice:** a typed conversation using the current draft and the same model as a call.
+- **Lessons:** press **Correct** on any reply, in practice or in a real transcript, to save what the agent should do instead.
+- **Versions:** edits stay in a draft. Publishing creates a numbered version, and calls only use published versions.
+
+## Safeguards
+
+- Every call opens by saying that the caller is speaking to an AI and that the call is transcribed. The owner cannot remove this.
+- The agent only states facts it has been given, and never asks for card numbers, passwords or ID numbers.
+- Socket connections need a valid Twilio signature and a one-time token.
+- Transcripts are deleted on the same schedule as recordings.
+- Calls wrap up at 12 minutes, inside the 800-second function limit.
+
+## Setup
+
+1. Accept Twilio's AI/ML addendum in the Console, under Voice > Settings.
+2. Run `npm run db:migrate` (migration `025_ai_agents.sql`).
+3. Set `OPENAI_API_KEY` and `AI_AGENTS_ENABLED=true`. `OPENAI_AGENT_MODEL` is optional.
+4. Deploy to Vercel. The WebSocket does not run under `next dev`.
+
+Agents are available to the owner accounts in `CLERK_ALLOWED_USER_IDS` and to owner-routed numbers in `TWILIO_INBOUND_ROUTES`.
+
+## Limits
+
+English only. Agents do not make outbound calls. ConversationRelay and model charges are not included in the call-cost page.
+
+## Checks
+
+`npm test` covers the agent in `tests/ai-agents.test.mjs`. `scripts/check-ai-agents-storage.mjs` tests storage against an isolated database and rolls everything back.

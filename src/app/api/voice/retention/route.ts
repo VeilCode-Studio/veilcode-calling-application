@@ -1,5 +1,7 @@
 import {recordServiceHealth} from "@/lib/service-health-store";
 import { timingSafeEqual } from "node:crypto";
+import { purgeAgentCalls } from "@/lib/agent-store";
+import { retentionDays } from "@/lib/review-validation";
 import { expiredRecordings } from "@/lib/review-store";
 import { deleteProviderRecording } from "@/lib/review-service";
 import { voiceJson } from "@/lib/voice-responses";
@@ -12,6 +14,7 @@ export async function GET(request: Request) {
   if (!secret || actual.length !== expected.length || !timingSafeEqual(actual,expected)) return voiceJson({ error:"Unauthorized." },401);
   try {
     const started = Date.now();
+    await purgeAgentCalls(retentionDays());
     const expired = await expiredRecordings();
     let deleted = 0;
     for (const sid of expired) {
