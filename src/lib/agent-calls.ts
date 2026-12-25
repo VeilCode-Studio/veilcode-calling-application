@@ -30,7 +30,9 @@ export async function connectAgent(response:VoiceResponse,callSid:string,operato
   const relay={url:agentSocketUrl(),language:'en-US',ttsProvider:voice.provider,voice:voice.voice,hints,
     welcomeGreeting:agentGreeting(config),
     // The AI and transcription notice must be heard in full.
-    welcomeGreetingInterruptible:'none',interruptible:'speech',interruptSensitivity:'medium'};
+    welcomeGreetingInterruptible:'none',interruptible:'speech',interruptSensitivity:'medium',
+    // Waits while a caller pauses to think, and ignores a passing "yeah" or "okay".
+    turnDetection:true,ignoreBackchannel:true};
   response.connect({action:voiceWebhookUrl('/api/voice/agent/result'),method:'POST'}).conversationRelay(relay).parameter({name:'token',value:token});
   return true;
 }

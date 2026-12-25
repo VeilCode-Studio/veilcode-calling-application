@@ -133,6 +133,7 @@ test('the agent answers through Conversation Relay with a protected greeting and
   const xml=response.toString();
   assert.match(xml,/<Connect action="https:\/\/call\.example\.com\/api\/voice\/agent\/result" method="POST"><ConversationRelay [^>]*url="wss:\/\/call\.example\.com\/api\/voice\/agent\/socket"/);
   assert.match(xml,/welcomeGreetingInterruptible="none"/);assert.match(xml,/<Parameter name="token" value="tok"\/>/);assert.match(xml,/ttsProvider="Google" voice="en-US-Chirp3-HD-Aoede"/);
+  assert.match(xml,/turnDetection="true"/);assert.match(xml,/ignoreBackchannel="true"/);
   for(const options of [{enabled:false},{premium:false},{reserved:null}]){const empty=new twilio.twiml.VoiceResponse();assert.equal(await callsModule(options).connectAgent(empty,sid,'user_1','always'),false);assert.doesNotMatch(empty.toString(),/Connect/);}
 });
 test('only a handshake signed with the account token is accepted',()=>{
