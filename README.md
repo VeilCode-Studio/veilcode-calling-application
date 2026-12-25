@@ -164,3 +164,7 @@ npm run build
 The focused tests cover number normalization, country mismatches, premium/allowlist restrictions, diagnostic access control, parent/child call failures, caller-ID configuration, signed caller-ID binding, and authorization/webhook enforcement. Live records were read without placing calls. A fresh end-to-end browser call after deploying changes still needs verification.
 
 Official docs: [Clerk Next.js](https://clerk.com/docs/nextjs/getting-started/quickstart); [Twilio Voice JS SDK](https://www.twilio.com/docs/voice/sdks/javascript); [Twilio Voice TwiML](https://www.twilio.com/docs/voice/twiml).
+
+## License
+
+[MIT](LICENSE)
