@@ -113,8 +113,8 @@ export function AgentsWorkspace({available}:{available:boolean}){
           <TabsContent value="lessons"><LessonsEditor config={config} onChange={edit}/></TabsContent>
           {/* Kept mounted so a practice conversation survives a visit to another tab. */}
           <TabsContent value="practice" forceMount className="data-[state=inactive]:hidden"><AgentPractice config={config} onTeach={teach} onSend={async turns=>{const saved=await saveIfNeeded();return call(`/api/agents/${saved.id}`,'POST',{action:'practice',turns});}}/></TabsContent>
-          <TabsContent value="calls"><AgentCalls agentId={agent.id} onTeach={teach}/></TabsContent>
-          <TabsContent value="versions"><AgentVersions key={agent.publishedVersion??0} agent={agent} onRestore={edit}/></TabsContent>
+          <TabsContent value="calls"><AgentCalls agent={agent} name={config.name||'This agent'} busy={!!busy} onTeach={teach} onPublish={()=>void publish()} onAnswer={mode=>void answer(mode)}/></TabsContent>
+          <TabsContent value="versions"><AgentVersions key={agent.publishedVersion??0} agent={agent} name={config.name||'this agent'} busy={!!busy} onPublish={()=>void publish()} onRestore={edit}/></TabsContent>
         </Tabs>
       </section>}
     </div>}
