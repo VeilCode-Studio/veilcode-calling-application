@@ -16,6 +16,7 @@ If the agent cannot start, the call rings the browser as usual.
 
 - **Persona:** name, business, role, goal, tone, opening line, rules and voice.
 - **Products:** summary, price, benefits, common questions and objections.
+- **Fill from website:** reads up to six public pages of a business's site and suggests its name, products, common questions, services and opening hours. You tick what to add. Existing text is kept unless you tick a replacement, and everything goes into the draft. If a site blocks automated readers or needs scripts to show its text, paste the text instead.
 - **Practice:** a typed conversation using the current draft and the same model as a call.
 - **Lessons:** press **Correct** on any reply, in practice or in a real transcript, to save what the agent should do instead.
 - **Versions:** edits stay in a draft. Publishing creates a numbered version, and calls only use published versions.
@@ -38,6 +39,7 @@ VeilCall does not message the customer when you confirm, move or cancel a bookin
 - Every call opens by saying that the caller is speaking to an AI and that the call is transcribed. The owner cannot remove this.
 - The agent only states facts it has been given, and never asks for card numbers, passwords or ID numbers.
 - Socket connections need a valid Twilio signature and a one-time token.
+- Website reading only connects to public internet addresses, checks every redirect, and limits size and time. Prices that do not appear on the pages are dropped.
 - Transcripts are deleted on the same schedule as recordings.
 - Calls wrap up at 12 minutes, inside the 800-second function limit.
 

@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
-import {Bot,CircleAlert,Plus,Save,Trash2,UploadCloud} from 'lucide-react';
+import {Bot,CircleAlert,Globe,Plus,Save,Trash2,UploadCloud} from 'lucide-react';
 import {Alert,AlertDescription,AlertTitle} from '@/components/ui/alert';
 import {AlertDialog,AlertDialogAction,AlertDialogCancel,AlertDialogContent,AlertDialogDescription,AlertDialogFooter,AlertDialogHeader,AlertDialogTitle,AlertDialogTrigger} from '@/components/ui/alert-dialog';
 import {Badge} from '@/components/ui/badge';
@@ -12,6 +12,7 @@ import {AgentCalls} from '@/components/console/agent-calls';
 import {LessonsEditor,PersonaEditor,ProductsEditor} from '@/components/console/agent-editors';
 import {BookingEditor} from '@/components/console/booking-editor';
 import {AgentPractice} from '@/components/console/agent-practice';
+import {AgentWebsiteDialog,type WebsiteResult} from '@/components/console/agent-website';
 import {AgentVersions} from '@/components/console/agent-versions';
 import {WorkspaceSkeleton} from '@/components/console/workspace-skeleton';
 import {agentLimits,agentTemplates,answerModes,type AgentConfig,type AgentLesson,type AgentRecord,type AnswerMode} from '@/lib/agent-values';
@@ -32,7 +33,7 @@ export function AgentsWorkspace({available}:{available:boolean}){
   const [selected,setSelected]=useState<string|null>(null);
   // Unsaved edits are kept per agent, so switching between agents loses nothing.
   const [edits,setEdits]=useState<Record<string,AgentConfig>>({});
-  const [loading,setLoading]=useState(available),[busy,setBusy]=useState(''),[error,setError]=useState(''),[creating,setCreating]=useState(false);
+  const [loading,setLoading]=useState(available),[busy,setBusy]=useState(''),[error,setError]=useState(''),[creating,setCreating]=useState(false),[importing,setImporting]=useState(false);
   const load=useCallback(async()=>{
     try{const data=await call<{agents:AgentRecord[]}>('/api/agents');setAgents(data.agents);setSelected(current=>current??data.agents[0]?.id??null);setError('');}
     catch(issue){setError(message(issue));}finally{setLoading(false);}
@@ -87,7 +88,7 @@ export function AgentsWorkspace({available}:{available:boolean}){
   return <div className="contacts-page agents-page shell">
     <Title action={agents.length>0&&<Button className="agents-primary" disabled={!!busy||agents.length>=agentLimits.agents} onClick={()=>setCreating(true)}><Plus aria-hidden="true"/>New agent</Button>}/>
     {error&&<Alert variant="destructive" className="agents-error"><CircleAlert aria-hidden="true"/><AlertTitle>That didn&apos;t work</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}
-    {loading?<WorkspaceSkeleton label="Loading agents"/>:!agents.length?<section className="agents-panel agents-start"><h2>Create your first agent</h2><p>Pick a starting point. You can change everything afterwards.</p><TemplatePicker busy={!!busy} onPick={create}/></section>:<div className="agents-layout">
+    {loading?<WorkspaceSkeleton label="Loading agents"/>:!agents.length?<section className="agents-panel agents-start"><h2>Create your first agent</h2><p>Pick a starting point. You can then fill in the business from its website.</p><TemplatePicker busy={!!busy} onPick={create}/></section>:<div className="agents-layout">
       <aside className="agents-panel agents-list" aria-label="Agents"><ul>{agents.map(item=>{const draft=edits[item.id]??item.draft;return <li key={item.id}>
         <button type="button" data-active={item.id===selected} aria-current={item.id===selected||undefined} onClick={()=>setSelected(item.id)}>
           <span className="agents-avatar"><Bot size={18} aria-hidden="true"/></span><span className="agents-list-text"><strong>{draft.name||'Unnamed'}</strong><span>{draft.role||'No role yet'}</span></span>
@@ -97,6 +98,7 @@ export function AgentsWorkspace({available}:{available:boolean}){
         <header className="agents-head">
           <div><h2>{config.name||'Unnamed'}</h2><p>{agent.publishedVersion===null?'Not published yet':agent.publishedCurrent&&!dirty?`Version ${agent.publishedVersion} is live`:`Version ${agent.publishedVersion} is live. You have changes that aren't published.`}</p></div>
           <div className="agents-actions">
+            <Button variant="outline" disabled={!!busy} onClick={()=>setImporting(true)}><Globe aria-hidden="true"/>Fill from website</Button>
             <Button variant="outline" disabled={!!busy||!dirty} onClick={save}><Save aria-hidden="true"/>{busy==='save'?'Saving…':dirty?'Save draft':'Saved'}</Button>
             <Button className="agents-primary" disabled={!!busy||(agent.publishedCurrent&&!dirty)} onClick={publish}><UploadCloud aria-hidden="true"/>{busy==='publish'?'Publishing…':'Publish'}</Button>
           </div>
@@ -120,7 +122,8 @@ export function AgentsWorkspace({available}:{available:boolean}){
         </Tabs>
       </section>}
     </div>}
-    <Dialog open={creating} onOpenChange={setCreating}><DialogContent className="agents-dialog"><DialogHeader><DialogTitle>New agent</DialogTitle><DialogDescription>Pick a starting point. You can change everything afterwards.</DialogDescription></DialogHeader><TemplatePicker busy={!!busy} onPick={create}/></DialogContent></Dialog>
+    {importing&&agent&&config&&<AgentWebsiteDialog key={agent.id} config={config} onRead={from=>call<WebsiteResult>('/api/agents/website','POST',from)} onApply={edit} onClose={()=>setImporting(false)}/>}
+    <Dialog open={creating} onOpenChange={setCreating}><DialogContent className="agents-dialog"><DialogHeader><DialogTitle>New agent</DialogTitle><DialogDescription>Pick a starting point. You can then fill in the business from its website.</DialogDescription></DialogHeader><TemplatePicker busy={!!busy} onPick={create}/></DialogContent></Dialog>
   </div>;
 }
 function TemplatePicker({busy,onPick}:{busy:boolean;onPick:(config:AgentConfig)=>void}){
