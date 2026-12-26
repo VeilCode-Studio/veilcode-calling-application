@@ -7,7 +7,7 @@ An agent answers phone calls as a persona you define, using product facts and le
 1. A caller dials the workspace number. Twilio calls `/api/voice/inbound`.
 2. The agent picks up at once (**Answers every call**) or after the browser goes unanswered (**Answers calls you miss**).
 3. TwiML opens `<Connect><ConversationRelay>`. Twilio handles speech recognition and the voice, and exchanges text over a WebSocket at `/api/voice/agent/socket`.
-4. The server streams replies from OpenAI. The agent can end the call or pass the caller to the owner's browser.
+4. The server streams replies from OpenAI. The agent can check free times, take a booking, end the call or pass the caller to the owner's browser.
 5. The transcript is saved, summarised and shown under **Calls**.
 
 If the agent cannot start, the call rings the browser as usual.
@@ -20,6 +20,19 @@ If the agent cannot start, the call rings the browser as usual.
 - **Lessons:** press **Correct** on any reply, in practice or in a real transcript, to save what the agent should do instead.
 - **Versions:** edits stay in a draft. Publishing creates a numbered version, and calls only use published versions.
 
+## Bookings
+
+Turn bookings on in the agent's **Bookings** tab, with services, opening hours, time zone and any details to collect.
+
+- **Books on the call:** the agent checks free times, reads the booking back, and saves it after a yes.
+- **Takes requests:** the agent notes what the caller wants. You confirm it at `/console/bookings`.
+- Callers can move or cancel only bookings made from their own number, after giving the matching name.
+- Capacity is checked under a lock, so two callers cannot take the last place. Repeating an action does not book twice.
+- One call can make at most three new bookings.
+- Practice uses the same actions but saves nothing.
+
+VeilCall does not message the customer when you confirm, move or cancel a booking.
+
 ## Safeguards
 
 - Every call opens by saying that the caller is speaking to an AI and that the call is transcribed. The owner cannot remove this.
@@ -31,7 +44,7 @@ If the agent cannot start, the call rings the browser as usual.
 ## Setup
 
 1. Accept Twilio's AI/ML addendum in the Console, under Voice > Settings.
-2. Run `npm run db:migrate` (migration `025_ai_agents.sql`).
+2. Run `npm run db:migrate` (migrations `025_ai_agents.sql` and `026_bookings.sql`).
 3. Set `OPENAI_API_KEY` and `AI_AGENTS_ENABLED=true`. `OPENAI_AGENT_MODEL` is optional.
 4. Deploy to Vercel. The WebSocket does not run under `next dev`.
 
@@ -43,4 +56,4 @@ English only. Agents do not make outbound calls. ConversationRelay and model cha
 
 ## Checks
 
-`npm test` covers the agent in `tests/ai-agents.test.mjs`. `scripts/check-ai-agents-storage.mjs` tests storage against an isolated database and rolls everything back.
+`npm test` covers the agent in `tests/ai-agents.test.mjs` and bookings in `tests/bookings.test.mjs`. `scripts/check-ai-agents-storage.mjs` tests storage against an isolated database and rolls everything back. `scripts/check-bookings-storage.mjs` tests bookings there, including simultaneous callers, in a temporary schema that it drops.

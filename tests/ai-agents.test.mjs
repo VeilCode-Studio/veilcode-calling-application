@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {loadModule} from './support/load-typescript.mjs';
 const require=createRequire(import.meta.url),twilio=require('twilio');
-const values=loadModule('../src/lib/agent-values.ts');
+const values=loadModule('../src/lib/agent-values.ts',{'@/lib/booking-values':loadModule('../src/lib/booking-values.ts')});
 const {createAgentSession,speechMs}=loadModule('../src/lib/agent-session.ts',{'@/lib/agent-values':values});
 const sid='CA'+'a'.repeat(32);
 const config={...values.agentTemplates[0].config,business:'Acme',products:[{id:'p1',name:'Widget',summary:'A widget',price:'Ten dollars',benefits:'',faqs:'',objections:''}],lessons:[{id:'l1',situation:'Asked about delivery',answer:'Say two days'}]};
@@ -113,7 +113,7 @@ test('a long call is wrapped up before the connection limit',async()=>{
 
 const stream=(...lines)=>new Response(new ReadableStream({start(controller){const text=lines.map(line=>`data: ${typeof line==='string'?line:JSON.stringify(line)}\n\n`).join('');const bytes=new TextEncoder().encode(text);controller.enqueue(bytes.slice(0,37));controller.enqueue(bytes.slice(37));controller.close();}}));
 test('the AI stream is read across chunks, and only known actions are followed',async()=>{
-  const brain=loadModule('../src/lib/agent-brain.ts',{'server-only':{},'@/lib/agent-values':values});
+  const brain=loadModule('../src/lib/agent-brain.ts',{'server-only':{},'@/lib/agent-values':values,'@/lib/agent-actions':{bookingTools:()=>[]}});
   const delta=value=>({choices:[{delta:value}]}),call=name=>delta({tool_calls:[{index:0,function:{name}}]});
   const collect=async response=>{const original=globalThis.fetch;globalThis.fetch=async()=>response;try{const parts=[];for await(const part of brain.agentReply(config,[{role:'caller',text:'hi'}]))parts.push(part);return parts;}finally{globalThis.fetch=original;}};
   assert.deepEqual(await collect(stream(delta({content:'Olá '}),delta({content:'there'}),call('transfer_to_person'),'[DONE]')),[{type:'text',token:'Olá '},{type:'text',token:'there'},{type:'action',action:'transfer_to_person'}]);
@@ -185,7 +185,7 @@ test('a missed call goes to the agent, or to voicemail when none is set',async()
   }
 });
 test('practice accepts only a real conversation that ends with the caller',()=>{
-  const {parsePracticeTurns}=loadModule('../src/lib/agent-practice.ts',{'server-only':{},'@/lib/agent-brain':{},'@/lib/agent-store':{}});
+  const {parsePracticeTurns}=loadModule('../src/lib/agent-practice.ts',{'server-only':{},'@/lib/agent-brain':{},'@/lib/agent-actions':{},'@/lib/agent-store':{}});
   assert.deepEqual(parsePracticeTurns([{role:'agent',text:' Hi '},{role:'caller',text:'Hello',extra:1}]),[{role:'agent',text:'Hi'},{role:'caller',text:'Hello'}]);
   for(const bad of [null,[],[{role:'agent',text:'x'}],[{role:'system',text:'x'}],[{role:'caller',text:''}],[{role:'caller',text:'x'.repeat(2001)}]])assert.equal(parsePracticeTurns(bad),null);
 });

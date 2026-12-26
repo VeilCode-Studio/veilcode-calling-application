@@ -6,7 +6,7 @@ import {deleteAgent,getAgent,listVersions,publishAgent,saveDraft,setAnswerMode} 
 import {isAnswerMode,parseAgentConfig} from '@/lib/agent-values';
 import {parsePracticeTurns,practiceReply} from '@/lib/agent-practice';
 export const runtime='nodejs';
-export const maxDuration=30;
+export const maxDuration=60;
 type Context={params:Promise<{id:string}>};
 const revision=(value:unknown):value is number=>Number.isInteger(value)&&(value as number)>0;
 const invalid=()=>voiceJson({error:'Invalid request.'},400);
@@ -34,7 +34,7 @@ export async function POST(request:Request,{params}:Context){
     if(input?.action==='practice'){
       const turns=parsePracticeTurns(input.turns);if(!turns)return voiceJson({error:'Start a new practice conversation.'},400);
       const limited=await requestQuota(operator.userId,'agent-practice');if(limited)return limited;
-      return voiceJson(await practiceReply((await getAgent(operator.userId,id)).draft,turns));
+      return voiceJson(await practiceReply(operator.userId,id,(await getAgent(operator.userId,id)).draft,turns));
     }
     return invalid();
   }catch(error){return agentFailure(error);}

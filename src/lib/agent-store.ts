@@ -2,7 +2,7 @@ import 'server-only';
 import {createHash,randomBytes,randomUUID} from 'node:crypto';
 import {reviewDatabase} from '@/lib/review-db';
 import {billingTransaction} from '@/lib/customer-access';
-import {agentLimits,publishProblem,type AgentCall,type AgentConfig,type AgentRecord,type AgentTurn,type AgentVersion,type AnswerMode} from '@/lib/agent-values';
+import {agentLimits,completeConfig,publishProblem,type AgentCall,type AgentConfig,type AgentRecord,type AgentTurn,type AgentVersion,type AnswerMode} from '@/lib/agent-values';
 
 export class AgentError extends Error {constructor(message:string,public readonly status=400){super(message);}}
 const changed=()=>new AgentError('This agent was changed in another tab. Refresh to see the latest version.',409);
@@ -14,12 +14,12 @@ const select=`SELECT a.id,a.draft,a.revision,a.published_version AS "publishedVe
   LEFT JOIN veilcall_ai_agent_versions v ON v.agent_id=a.id AND v.version=a.published_version`;
 
 export async function listAgents(operatorId:string):Promise<AgentRecord[]>{
-  return (await reviewDatabase().query<AgentRecord>(`${select} WHERE a.operator_id=$1 ORDER BY a.created_at`,[operatorId])).rows;
+  return (await reviewDatabase().query<AgentRecord>(`${select} WHERE a.operator_id=$1 ORDER BY a.created_at`,[operatorId])).rows.map(row=>({...row,draft:completeConfig(row.draft)}));
 }
 export async function getAgent(operatorId:string,id:string):Promise<AgentRecord>{
   const row=(await reviewDatabase().query<AgentRecord>(`${select} WHERE a.operator_id=$1 AND a.id=$2`,[operatorId,id])).rows[0];
   if(!row)throw missing();
-  return row;
+  return {...row,draft:completeConfig(row.draft)};
 }
 export async function createAgent(operatorId:string,config:AgentConfig):Promise<AgentRecord>{
   const id=randomUUID();
@@ -68,7 +68,7 @@ export async function setAnswerMode(operatorId:string,id:string,mode:AnswerMode)
 }
 export async function listVersions(operatorId:string,id:string):Promise<AgentVersion[]>{
   return (await reviewDatabase().query<AgentVersion>(`SELECT v.version,v.config,v.created_at::text AS "createdAt" FROM veilcall_ai_agent_versions v
-    JOIN veilcall_ai_agents a ON a.id=v.agent_id WHERE a.operator_id=$1 AND a.id=$2 ORDER BY v.version DESC LIMIT 20`,[operatorId,id])).rows;
+    JOIN veilcall_ai_agents a ON a.id=v.agent_id WHERE a.operator_id=$1 AND a.id=$2 ORDER BY v.version DESC LIMIT 20`,[operatorId,id])).rows.map(row=>({...row,config:completeConfig(row.config)}));
 }
 
 // Creates the call row and its one-time connection token. Returns null when no
@@ -80,15 +80,17 @@ export async function reserveAgentCall(callSid:string,operatorId:string,mode:'mi
     JOIN veilcall_ai_agent_versions v ON v.agent_id=a.id AND v.version=a.published_version
     JOIN veilcall_calls c ON c.call_sid=$1 AND c.operator_id=a.operator_id AND c.direction='inbound'
     WHERE a.operator_id=$2 AND a.answer_mode=$3 ON CONFLICT(call_sid) DO NOTHING RETURNING config`,[callSid,operatorId,mode,hash(token)]);
-  return result.rows[0]?{token,config:result.rows[0].config}:null;
+  return result.rows[0]?{token,config:completeConfig(result.rows[0].config)}:null;
 }
 // The token works once, for its own call, within a minute of being issued.
-export async function openAgentCall(callSid:string,token:string):Promise<{config:AgentConfig}|null>{
-  const result=await reviewDatabase().query<{config:AgentConfig}>(`UPDATE veilcall_ai_calls SET status='active'
-    WHERE call_sid=$1 AND token_hash=$2 AND status='connecting' AND created_at>now()-interval '1 minute' RETURNING config`,[callSid,hash(token)]);
+export interface OpenedCall {config:AgentConfig;operatorId:string;agentId:string|null;callerPhone:string}
+export async function openAgentCall(callSid:string,token:string):Promise<OpenedCall|null>{
+  const result=await reviewDatabase().query<OpenedCall>(`UPDATE veilcall_ai_calls SET status='active'
+    WHERE call_sid=$1 AND token_hash=$2 AND status='connecting' AND created_at>now()-interval '1 minute'
+    RETURNING config,operator_id AS "operatorId",agent_id AS "agentId",(SELECT c.from_number FROM veilcall_calls c WHERE c.call_sid=veilcall_ai_calls.call_sid) AS "callerPhone"`,[callSid,hash(token)]);
   if(!result.rows[0])return null;
   await reviewDatabase().query("UPDATE veilcall_calls SET status='in-progress',updated_at=now() WHERE call_sid=$1 AND direction='inbound'",[callSid]);
-  return result.rows[0];
+  return {...result.rows[0],config:completeConfig(result.rows[0].config)};
 }
 export async function saveAgentTranscript(callSid:string,transcript:AgentTurn[]):Promise<void>{
   await reviewDatabase().query('UPDATE veilcall_ai_calls SET transcript=$2::jsonb WHERE call_sid=$1',[callSid,JSON.stringify(transcript)]);

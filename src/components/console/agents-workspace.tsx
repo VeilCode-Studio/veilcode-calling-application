@@ -10,6 +10,7 @@ import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/compo
 import {Tabs,TabsContent,TabsList,TabsTrigger} from '@/components/ui/tabs';
 import {AgentCalls} from '@/components/console/agent-calls';
 import {LessonsEditor,PersonaEditor,ProductsEditor} from '@/components/console/agent-editors';
+import {BookingEditor} from '@/components/console/booking-editor';
 import {AgentPractice} from '@/components/console/agent-practice';
 import {AgentVersions} from '@/components/console/agent-versions';
 import {WorkspaceSkeleton} from '@/components/console/workspace-skeleton';
@@ -104,13 +105,14 @@ export function AgentsWorkspace({available}:{available:boolean}){
           <Select value={agent.answerMode} disabled={!!busy||agent.publishedVersion===null} onValueChange={value=>void answer(value as AnswerMode)}><SelectTrigger aria-labelledby="answering-label"><SelectValue/></SelectTrigger>
             <SelectContent>{answerModes.map(item=><SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
         <Tabs key={agent.id} defaultValue="persona" className="agents-tabs">
-          <div className="agents-tab-scroll"><TabsList><TabsTrigger value="persona">Persona</TabsTrigger><TabsTrigger value="products">Products <span>{config.products.length}</span></TabsTrigger><TabsTrigger value="lessons">Lessons <span>{config.lessons.length}</span></TabsTrigger><TabsTrigger value="practice">Practice</TabsTrigger><TabsTrigger value="calls">Calls</TabsTrigger><TabsTrigger value="versions">Versions</TabsTrigger></TabsList></div>
+          <div className="agents-tab-scroll"><TabsList><TabsTrigger value="persona">Persona</TabsTrigger><TabsTrigger value="products">Products <span>{config.products.length}</span></TabsTrigger><TabsTrigger value="lessons">Lessons <span>{config.lessons.length}</span></TabsTrigger><TabsTrigger value="bookings">Bookings</TabsTrigger><TabsTrigger value="practice">Practice</TabsTrigger><TabsTrigger value="calls">Calls</TabsTrigger><TabsTrigger value="versions">Versions</TabsTrigger></TabsList></div>
           <TabsContent value="persona"><PersonaEditor config={config} onChange={edit}/>
             <div className="agents-danger"><AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="sm" disabled={!!busy}><Trash2 aria-hidden="true"/>Delete agent</Button></AlertDialogTrigger>
               <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete {config.name}?</AlertDialogTitle><AlertDialogDescription>Its persona, products, lessons and versions are deleted for good. Transcripts of calls it answered are kept until they expire.</AlertDialogDescription></AlertDialogHeader>
                 <AlertDialogFooter><AlertDialogCancel>Keep agent</AlertDialogCancel><AlertDialogAction onClick={()=>void remove()}>Delete agent</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></div></TabsContent>
           <TabsContent value="products"><ProductsEditor config={config} onChange={edit}/></TabsContent>
           <TabsContent value="lessons"><LessonsEditor config={config} onChange={edit}/></TabsContent>
+          <TabsContent value="bookings"><BookingEditor settings={config.bookings} onChange={bookings=>edit({...config,bookings})}/></TabsContent>
           {/* Kept mounted so a practice conversation survives a visit to another tab. */}
           <TabsContent value="practice" forceMount className="data-[state=inactive]:hidden"><AgentPractice config={config} onTeach={teach} onSend={async turns=>{const saved=await saveIfNeeded();return call(`/api/agents/${saved.id}`,'POST',{action:'practice',turns});}}/></TabsContent>
           <TabsContent value="calls"><AgentCalls agent={agent} name={config.name||'This agent'} busy={!!busy} onTeach={teach} onPublish={()=>void publish()} onAnswer={mode=>void answer(mode)}/></TabsContent>

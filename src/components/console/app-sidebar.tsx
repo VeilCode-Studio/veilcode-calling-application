@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, Phone, CreditCard, Headset, ArrowUpRight, MessageSquareText } from "lucide-react";
+import { Bot, CalendarCheck, Phone, CreditCard, Headset, ArrowUpRight, MessageSquareText } from "lucide-react";
 import { useFeatures } from "@/lib/use-features";
 import { consoleDestinationActive, consoleDestinations } from "@/lib/console-navigation";
 import { useCompactNavigation } from "@/hooks/use-compact-navigation";
@@ -37,7 +37,7 @@ export function AppSidebar({admin=false}:{admin?:boolean}) {
               </SidebarMenuButton>
               {href==="/console/followups" && <CallbackSidebarCount />}
             </SidebarMenuItem>)}
-            {features.agents && <SidebarMenuItem><SidebarMenuButton asChild isActive={pathname.startsWith("/console/agents")} tooltip="AI agents"><Link href="/console/agents" aria-current={pathname.startsWith("/console/agents")?"page":undefined} onClick={() => setOpenMobile(false)}><Bot aria-hidden="true"/><span>AI agents</span></Link></SidebarMenuButton></SidebarMenuItem>}
+            {features.agents && <SidebarMenuItem><SidebarMenuButton asChild isActive={pathname.startsWith("/console/agents")} tooltip="AI agents"><Link href="/console/agents" aria-current={pathname.startsWith("/console/agents")?"page":undefined} onClick={() => setOpenMobile(false)}><Bot aria-hidden="true"/><span>AI agents</span></Link></SidebarMenuButton></SidebarMenuItem>}{features.agents && <SidebarMenuItem><SidebarMenuButton asChild isActive={pathname.startsWith("/console/bookings")} tooltip="Bookings"><Link href="/console/bookings" aria-current={pathname.startsWith("/console/bookings")?"page":undefined} onClick={() => setOpenMobile(false)}><CalendarCheck aria-hidden="true"/><span>Bookings</span></Link></SidebarMenuButton></SidebarMenuItem>}
             {features.messages && <SidebarMenuItem><SidebarMenuButton asChild isActive={pathname.startsWith("/console/messages")} tooltip="Messages"><Link href="/console/messages" aria-current={pathname.startsWith("/console/messages")?"page":undefined} onClick={() => setOpenMobile(false)}><MessageSquareText aria-hidden="true"/><span>Messages</span></Link></SidebarMenuButton></SidebarMenuItem>}
           </SidebarMenu>
         </nav>

@@ -11,7 +11,7 @@ const url=new URL(process.env.DIRECT_DATABASE_URL||process.env.DATABASE_URL);url
 const client=new pg.Client({connectionString:url.toString(),connectionTimeoutMillis:15000,statement_timeout:10000});
 const owner='fixture_agents_'+randomBytes(6).toString('hex'),call=()=>'CA'+randomBytes(16).toString('hex');
 const from='+61412345678',to='+442079460123';
-const values=loadModule('../src/lib/agent-values.ts'),deps={'server-only':{},'@/lib/review-db':{reviewDatabase:()=>client},'@/lib/agent-values':values,
+const values=loadModule('../src/lib/agent-values.ts',{'@/lib/booking-values':loadModule('../src/lib/booking-values.ts')}),deps={'server-only':{},'@/lib/review-db':{reviewDatabase:()=>client},'@/lib/agent-values':values,
   '@/lib/customer-access':{billingTransaction:async run=>{await client.query('SAVEPOINT s');try{const result=await run(client);await client.query('RELEASE s');return result;}catch(error){await client.query('ROLLBACK TO s');throw error;}}},
   '@/lib/review-validation':loadModule('../src/lib/review-validation.ts'),'@/lib/history-view':loadModule('../src/lib/history-view.ts'),
   '@/lib/call-participant':loadModule('../src/lib/call-participant.ts',{'@/lib/calling-countries':loadModule('../src/lib/calling-countries.ts')})};

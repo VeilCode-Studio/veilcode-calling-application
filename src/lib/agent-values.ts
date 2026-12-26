@@ -1,11 +1,15 @@
+import {bookingProblem,noBookings,openingHours,parseBookingSettings,spokenDate,spokenTime,zonedParts,type BookingSettings} from '@/lib/booking-values';
+
 // Shared by the console and the server: what an AI agent is, and how its
 // persona, products and lessons become instructions for a conversation.
 export interface AgentProduct {id:string;name:string;summary:string;price:string;benefits:string;faqs:string;objections:string}
 export interface AgentLesson {id:string;situation:string;answer:string}
 export interface AgentConfig {
   name:string;business:string;role:string;goal:string;tone:string;greeting:string;rules:string;voice:AgentVoice;
-  products:AgentProduct[];lessons:AgentLesson[];
+  products:AgentProduct[];lessons:AgentLesson[];bookings:BookingSettings;
 }
+// Agents saved before bookings existed have none of these settings.
+export const completeConfig=(config:AgentConfig):AgentConfig=>config.bookings?config:{...config,bookings:noBookings};
 export type AnswerMode='off'|'missed'|'always';
 export const answerModes:{value:AnswerMode;label:string;detail:string}[]=[
   {value:'off',label:'Not answering calls',detail:'Calls ring your browser, then go to voicemail.'},
@@ -70,14 +74,16 @@ export function parseAgentConfig(input:unknown):{config:AgentConfig}|{error:stri
     if(!parsed.values.situation||!parsed.values.answer)return {error:'Every lesson needs a situation and an answer.'};
     lessons.push({id:item.id,...parsed.values});
   }
-  const config={...persona.values,voice:input.voice as AgentVoice,products,lessons};
+  const bookings=parseBookingSettings(input.bookings);
+  if('error' in bookings)return bookings;
+  const config={...persona.values,voice:input.voice as AgentVoice,products,lessons,bookings:bookings.settings};
   if(JSON.stringify(config).length>agentLimits.config)return {error:'This agent has too much text to use on a call. Shorten some product details or lessons.'};
   return {config};
 }
 
 export function publishProblem(config:AgentConfig):string|null{
   const missing=[!config.business&&'business name',!config.role&&'role',!config.goal&&'goal'].filter(Boolean);
-  return missing.length?`Add a ${missing.join(', ')} before publishing.`:null;
+  return missing.length?`Add a ${missing.join(', ')} before publishing.`:config.bookings?bookingProblem(config.bookings):null;
 }
 
 // The caller always hears that this is an AI and that the call is transcribed,
@@ -87,8 +93,28 @@ export function agentGreeting(config:AgentConfig):string{
   return `Hello, you've reached ${config.business||'our office'}. I'm ${config.name}, an AI assistant, and this call is transcribed. ${opening}`;
 }
 
+function bookingPrompt(config:AgentConfig,now:Date):string{
+  const settings=config.bookings;
+  if(!settings||settings.mode==='off')return 'You cannot book, change or cancel anything. Offer to pass the caller to a person for that.';
+  const today=zonedParts(now,settings.timezone);
+  const collect=settings.details.map(item=>`- ${item.label}${item.required?'':' (optional)'}`).join('\n');
+  return `It is now ${spokenDate(today.date)} (${today.date}), ${spokenTime(today.time)} in ${settings.timezone}. All times are in this time zone.
+Services: ${settings.services.map(item=>`${item.name} (${item.minutes} minutes)`).join(', ')}.
+${settings.mode==='appointment'?`Opening hours: ${openingHours(settings)}.
+- Check free times before you offer or agree to any time. Offer two or three times, never a long list.
+- If nothing suits, offer to take a request instead.`:'- You take requests only. Never say a date is free, held or confirmed. The business confirms afterwards.'}
+- Collect these one at a time, skipping anything the caller already told you:
+- The caller's name
+${collect}
+- You already have the number they are calling from. Do not ask for it.
+- Before saving, read back the service, the day and time, the name and any address in one or two sentences, and wait for a clear yes.
+- If the caller changes their mind before you have saved anything, just use the new choice. Find, move or cancel a booking only when one is already saved.
+- After saving, always tell the caller what was saved before you say goodbye.
+- Only say something is booked, moved, cancelled or saved after the action confirms it.`;
+}
+
 const section=(title:string,body:string)=>body?`\n\n## ${title}\n${body}`:'';
-export function agentPrompt(config:AgentConfig):string{
+export function agentPrompt(config:AgentConfig,now=new Date()):string{
   const products=config.products.map(product=>[`### ${product.name}`,product.summary,
     product.price&&`Price: ${product.price}`,product.benefits&&`Benefits: ${product.benefits}`,
     product.faqs&&`Common questions: ${product.faqs}`,product.objections&&`Handling objections: ${product.objections}`].filter(Boolean).join('\n')).join('\n\n');
@@ -99,6 +125,7 @@ export function agentPrompt(config:AgentConfig):string{
     +section('Rules from the business',config.rules)
     +section('Products and services',products||'None have been added. Do not describe or price any product.')
     +section('Lessons from earlier conversations (these override the product notes where they differ)',lessons)
+    +section('Bookings',bookingPrompt(config,now))
     +section('How to speak',`- Your words are read aloud. Use one to three short sentences, then let the caller talk. Ask one question at a time.
 - No lists, headings, emoji, symbols or web formatting. Write prices, dates and numbers as words.
 - The caller's words come from speech recognition and may contain mistakes. If something is unclear, ask.`)
@@ -110,13 +137,14 @@ export function agentPrompt(config:AgentConfig):string{
 - When the conversation is finished or the caller says goodbye, say a short goodbye and use end_call.`);
 }
 
-export interface AgentTurn {role:'agent'|'caller';text:string;at:string;interrupted?:boolean}
+// An 'action' turn records something the agent did, such as making a booking.
+export interface AgentTurn {role:'agent'|'caller'|'action';text:string;at:string;interrupted?:boolean;result?:string}
 export interface AgentVersion {version:number;config:AgentConfig;createdAt:string}
 export interface AgentRecord {id:string;draft:AgentConfig;revision:number;publishedVersion:number|null;publishedCurrent:boolean;answerMode:AnswerMode;updatedAt:string}
 export interface AgentCall {callSid:string;agentId:string|null;agentName:string;agentVersion:number;status:string;from:string;contactName:string|null;
   transcript:AgentTurn[];summary:string;outcome:string;actionItems:string[];duration:number;createdAt:string}
 
-const base={business:'',greeting:'',voice:'aoede' as AgentVoice,products:[],lessons:[]};
+const base={business:'',greeting:'',voice:'aoede' as AgentVoice,products:[],lessons:[],bookings:noBookings};
 export const agentTemplates:{key:string;label:string;detail:string;config:AgentConfig}[]=[
   {key:'sales',label:'Salesperson',detail:'Explains your product, answers objections and finds interested callers.',config:{...base,name:'Sam',role:'Salesperson',
     goal:'Find out what the caller needs, explain how the product helps with that, and agree a next step such as a demo or a call back.',

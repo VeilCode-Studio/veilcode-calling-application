@@ -46,5 +46,5 @@ export async function summariseAgentCall(callSid:string):Promise<void>{
   if(!turns.some(turn=>turn.role==='caller')){
     await saveAgentSummary(callSid,{summary:'The caller did not say anything.',outcome:'no_conversation',actionItems:[]});return;
   }
-  await saveAgentSummary(callSid,await summariseConversation(turns.map(turn=>`${turn.role==='agent'?'AI agent':'Caller'}: ${turn.text}`).join('\n')));
+  await saveAgentSummary(callSid,await summariseConversation(turns.map(turn=>`${{agent:'AI agent',caller:'Caller',action:'System record'}[turn.role]}: ${turn.text}`).join('\n')));
 }
