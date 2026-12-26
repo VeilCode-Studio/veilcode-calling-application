@@ -22,6 +22,7 @@ export async function practiceReply(operatorId:string,agentId:string,config:Agen
   try{
     for await(const part of agentReply(config,turns,undefined,async(name,input)=>{const outcome=await run(name,input);said.push({role:'action',text:outcome.text,result:outcome.result});return outcome;})){
       if(part.type==='action'){action=part.action;continue;}
+      if(part.type==='demo')continue;
       const last=said.at(-1);
       if(last?.role==='agent')last.text+=part.token;else said.push({role:'agent',text:part.token});
     }

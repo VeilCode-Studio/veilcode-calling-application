@@ -2,7 +2,7 @@ import 'server-only';
 import twilio from 'twilio';
 import type VoiceResponse from 'twilio/lib/twiml/VoiceResponse';
 import {reserveAgentCall,agentTranscript,saveAgentSummary} from '@/lib/agent-store';
-import {agentGreeting,agentVoices} from '@/lib/agent-values';
+import {agentGreeting,agentHints,agentVoices} from '@/lib/agent-values';
 import {aiAgentsEnabled,premiumFeatureAccess} from '@/lib/premium-features';
 import {summariseConversation} from '@/lib/ai-insights';
 import {inboundIdentity} from '@/lib/inbound-config';
@@ -26,8 +26,7 @@ export async function connectAgent(response:VoiceResponse,callSid:string,operato
   const reserved=await reserveAgentCall(callSid,operatorId,mode);
   if(!reserved)return false;
   const {config,token}=reserved,voice=agentVoices[config.voice]??agentVoices.aoede;
-  const hints=[config.business,config.name,...config.products.map(product=>product.name)].map(item=>item.replaceAll(',',' ').trim()).filter(Boolean).join(',');
-  const relay={url:agentSocketUrl(),language:'en-US',ttsProvider:voice.provider,voice:voice.voice,hints,
+  const relay={url:agentSocketUrl(),language:'en-US',ttsProvider:voice.provider,voice:voice.voice,hints:agentHints(config),
     welcomeGreeting:agentGreeting(config),
     // The AI and transcription notice must be heard in full.
     welcomeGreetingInterruptible:'none',interruptible:'speech',interruptSensitivity:'medium',

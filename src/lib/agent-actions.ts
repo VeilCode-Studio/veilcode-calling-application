@@ -37,8 +37,8 @@ const sameName=(a:string,b:string)=>{const other=new Set(words(b));return words(
 const reference=(booking:Booking)=>booking.id.slice(0,8);
 const problem=(text:string,result:string):ActionResult=>({text,result:`Not done. ${result}`});
 
-export interface ActionContext {operatorId:string;agentId:string|null;callSid:string|null;callerPhone:string;config:AgentConfig;practice?:boolean;now?:()=>Date}
-export function agentActions({operatorId,agentId,callSid,callerPhone,config,practice=false,now=()=>new Date()}:ActionContext):RunAction{
+export interface ActionContext {operatorId:string;agentId:string|null;callSid:string|null;callerPhone:string;config:AgentConfig;practice?:boolean;demo?:boolean;now?:()=>Date}
+export function agentActions({operatorId,agentId,callSid,callerPhone,config,practice=false,demo=false,now=()=>new Date()}:ActionContext):RunAction{
   const settings=config.bookings,{timezone}=settings,allowed=new Set(bookingTools(config).map(item=>item.function.name));
   const pick=(value:unknown)=>settings.services.find(item=>item.name===value);
   const open=async(service:{minutes:number},date:string,except:string|null=null)=>{
@@ -65,7 +65,7 @@ export function agentActions({operatorId,agentId,callSid,callerPhone,config,prac
     if(!phone&&!practice)return {missing:'Their number is hidden. Ask for a contact number with the country code.'};
     return {fields:{customerName,phone,callerPhone,details:details.filter(item=>item.value).map(({label,value})=>({label,value}))}};
   }
-  const base=(service:BookingService,fields:Pick<NewBooking,'customerName'|'phone'|'callerPhone'|'details'>,key:string):NewBooking=>({operatorId,agentId:agentId!,business:config.business,callSid,service:service.name,minutes:service.minutes,timezone,...fields,source:'ai',
+  const base=(service:BookingService,fields:Pick<NewBooking,'customerName'|'phone'|'callerPhone'|'details'>,key:string):NewBooking=>({operatorId,agentId:agentId!,business:config.business,callSid,service:service.name,minutes:service.minutes,timezone,...fields,source:'ai',demo,
     requestKey:callSid?`${callSid}:${key}:${words(fields.customerName).join(' ')}`:null});
   const mine=async(input:Record<string,unknown>)=>{const name=said(input.customer_name,bookingLimits.customerName);return (await callerBookings(operatorId,agentId!,callerPhone)).filter(item=>sameName(item.customerName,name));};
   const describe=(item:Booking)=>`${item.service}, ${item.startsAt?spokenMoment(new Date(item.startsAt),item.timezone):`requested for ${item.requestedFor}, not confirmed yet`}`;

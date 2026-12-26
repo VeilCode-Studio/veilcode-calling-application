@@ -28,7 +28,7 @@ async function holdCalendar(client:PoolClient,agentId:string|null):Promise<void>
 }
 export interface NewBooking {
   operatorId:string;agentId:string;business:string;callSid:string|null;service:string;minutes:number;timezone:string;customerName:string;phone:string;callerPhone:string;
-  details:{label:string;value:string}[];source:'ai'|'manual';requestKey:string|null;
+  details:{label:string;value:string}[];source:'ai'|'manual';demo?:boolean;requestKey:string|null;
 }
 async function insert(client:PoolClient,input:NewBooking,time:{start:Date;end:Date;capacity:number}|null,requestedFor:string):Promise<Booking>{
   await holdCalendar(client,input.agentId);
@@ -36,13 +36,13 @@ async function insert(client:PoolClient,input:NewBooking,time:{start:Date;end:Da
     const same=(await client.query<Row>(`SELECT ${fields} FROM veilcall_bookings WHERE operator_id=$1 AND request_key=$2 AND status<>'cancelled'`,[input.operatorId,input.requestKey])).rows[0];
     if(same)return booking(same);
   }
-  if(input.callSid&&(await client.query<{n:number}>('SELECT count(*)::int AS n FROM veilcall_bookings WHERE call_sid=$1',[input.callSid])).rows[0].n>=bookingLimits.perCall)
+  if(input.callSid&&(await client.query<{n:number}>('SELECT count(*)::int AS n FROM veilcall_bookings WHERE call_sid=$1 AND agent_id=$2',[input.callSid,input.agentId])).rows[0].n>=bookingLimits.perCall)
     throw new AgentError('This call has reached its limit for new bookings.',429);
   if(time&&!hasRoom(await busyTimes(input.agentId,time.start,time.end,null,client),time.start,time.end,time.capacity))throw new SlotTakenError();
-  return booking((await client.query<Row>(`INSERT INTO veilcall_bookings(id,operator_id,agent_id,business,call_sid,status,service,minutes,starts_at,ends_at,timezone,requested_for,customer_name,phone,caller_phone,details,source,request_key)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18) RETURNING ${fields}`,
+  return booking((await client.query<Row>(`INSERT INTO veilcall_bookings(id,operator_id,agent_id,business,call_sid,status,service,minutes,starts_at,ends_at,timezone,requested_for,customer_name,phone,caller_phone,details,source,request_key,demo)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18,$19) RETURNING ${fields}`,
     [randomUUID(),input.operatorId,input.agentId,input.business,input.callSid,time?'confirmed':'requested',input.service,input.minutes,time?.start??null,time?.end??null,input.timezone,requestedFor,
-      input.customerName,input.phone,input.callerPhone,JSON.stringify(input.details),input.source,input.requestKey])).rows[0]);
+      input.customerName,input.phone,input.callerPhone,JSON.stringify(input.details),input.source,input.requestKey,input.demo??false])).rows[0]);
 }
 export const addBooking=(input:NewBooking,time:{start:Date;end:Date;capacity:number})=>billingTransaction(client=>insert(client,input,time,''));
 export const addRequest=(input:NewBooking,requestedFor:string)=>billingTransaction(client=>insert(client,input,null,requestedFor));

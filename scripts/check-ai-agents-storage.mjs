@@ -20,7 +20,7 @@ try{
   await client.query('BEGIN');
   const migrations=(await readdir(new URL('../migrations/',import.meta.url))).filter(name=>/^\d+_.*\.sql$/.test(name)).sort();
   // Migrations are reapplied on every release, so each must be safe to run twice.
-  for(const file of [...migrations,'025_ai_agents.sql'])await client.query(await readFile(new URL('../migrations/'+file,import.meta.url),'utf8'));
+  for(const file of [...migrations,'025_ai_agents.sql','026_bookings.sql','027_agent_demos.sql'])await client.query(await readFile(new URL('../migrations/'+file,import.meta.url),'utf8'));
   const store=loadModule('../src/lib/agent-store.ts',deps),reviews=loadModule('../src/lib/review-store.ts',deps);
   const incoming=async sid=>reviews.storeCall({callSid:sid,operatorId:owner,from,to,country:'AU',direction:'inbound',status:'ringing',duration:0,startedAt:new Date()});
   const config={...values.agentTemplates[0].config,business:'Fixture'};
@@ -33,6 +33,11 @@ try{
   await assert.rejects(store.saveDraft('foreign',agent.id,2,config),/not found/);await assert.rejects(store.publishAgent('foreign',agent.id,2),/not found/);
   agent=await store.publishAgent(owner,agent.id,2);assert.equal(agent.publishedVersion,1);assert.equal(agent.publishedCurrent,true);
   agent=await store.saveDraft(owner,agent.id,2,{...config,name:'Draft only'});assert.equal(agent.publishedCurrent,false);
+  const unready=await store.createAgent(owner,config);await assert.rejects(store.setDemo(owner,unready.id,true),/Publish this agent/);await store.deleteAgent(owner,unready.id);
+  assert.equal(agent.demo,false);await assert.rejects(store.setDemo('foreign',agent.id,true),/not found/);assert.deepEqual(await store.listDemos(owner,null),[]);
+  assert.equal((await store.setDemo(owner,agent.id,true)).demo,true);assert.equal((await store.getAgent(owner,agent.id)).demo,true);
+  const [offered,...none]=await store.listDemos(owner,null);assert.equal(none.length,0);assert.equal(offered.config.name,'Sam','demos use the published version');assert.equal(offered.config.bookings.mode,'off');
+  assert.deepEqual(await store.listDemos(owner,agent.id),[],'an agent does not offer itself');assert.deepEqual(await store.listDemos('foreign',null),[]);
   const second=await store.createAgent(owner,config);await store.publishAgent(owner,second.id,1);
   await store.setAnswerMode(owner,second.id,'always');
   assert.deepEqual((await store.setAnswerMode(owner,agent.id,'always')).filter(item=>item.answerMode!=='off').map(item=>item.id),[agent.id],'only one agent answers');

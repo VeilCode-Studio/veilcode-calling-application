@@ -2,14 +2,14 @@ import 'server-only';
 import {createHash,randomBytes,randomUUID} from 'node:crypto';
 import {reviewDatabase} from '@/lib/review-db';
 import {billingTransaction} from '@/lib/customer-access';
-import {agentLimits,completeConfig,publishProblem,type AgentCall,type AgentConfig,type AgentRecord,type AgentTurn,type AgentVersion,type AnswerMode} from '@/lib/agent-values';
+import {agentLimits,completeConfig,publishProblem,type AgentCall,type AgentConfig,type AgentRecord,type AgentTurn,type AgentVersion,type AnswerMode,type DemoAgent} from '@/lib/agent-values';
 
 export class AgentError extends Error {constructor(message:string,public readonly status=400){super(message);}}
 const changed=()=>new AgentError('This agent was changed in another tab. Refresh to see the latest version.',409);
 const missing=()=>new AgentError('Agent not found.',404);
 const hash=(token:string)=>createHash('sha256').update(token).digest('hex');
 
-const select=`SELECT a.id,a.draft,a.revision,a.published_version AS "publishedVersion",a.answer_mode AS "answerMode",a.updated_at::text AS "updatedAt",
+const select=`SELECT a.id,a.draft,a.revision,a.published_version AS "publishedVersion",a.answer_mode AS "answerMode",a.demo,a.updated_at::text AS "updatedAt",
   COALESCE(v.config=a.draft,false) AS "publishedCurrent" FROM veilcall_ai_agents a
   LEFT JOIN veilcall_ai_agent_versions v ON v.agent_id=a.id AND v.version=a.published_version`;
 
@@ -66,6 +66,17 @@ export async function setAnswerMode(operatorId:string,id:string,mode:AnswerMode)
   });
   return listAgents(operatorId);
 }
+export async function setDemo(operatorId:string,id:string,demo:boolean):Promise<AgentRecord>{
+  const current=await getAgent(operatorId,id);
+  if(demo&&current.publishedVersion===null)throw new AgentError('Publish this agent before offering it as a demo.',409);
+  await reviewDatabase().query('UPDATE veilcall_ai_agents SET demo=$3 WHERE operator_id=$1 AND id=$2',[operatorId,id,demo]);
+  return {...current,demo};
+}
+// Published agents the owner lets the answering agent offer to callers.
+export async function listDemos(operatorId:string,except:string|null):Promise<DemoAgent[]>{
+  return (await reviewDatabase().query<DemoAgent>(`SELECT a.id,v.config FROM veilcall_ai_agents a JOIN veilcall_ai_agent_versions v ON v.agent_id=a.id AND v.version=a.published_version
+    WHERE a.operator_id=$1 AND a.demo AND a.id IS DISTINCT FROM $2::uuid ORDER BY a.created_at`,[operatorId,except])).rows.map(row=>({...row,config:completeConfig(row.config)}));
+}
 export async function listVersions(operatorId:string,id:string):Promise<AgentVersion[]>{
   return (await reviewDatabase().query<AgentVersion>(`SELECT v.version,v.config,v.created_at::text AS "createdAt" FROM veilcall_ai_agent_versions v
     JOIN veilcall_ai_agents a ON a.id=v.agent_id WHERE a.operator_id=$1 AND a.id=$2 ORDER BY v.version DESC LIMIT 20`,[operatorId,id])).rows.map(row=>({...row,config:completeConfig(row.config)}));
@@ -119,5 +130,6 @@ export async function listAgentCalls(operatorId:string):Promise<AgentCall[]>{
     FROM veilcall_ai_calls i JOIN veilcall_calls c ON c.call_sid=i.call_sid WHERE i.operator_id=$1 ORDER BY i.created_at DESC LIMIT 20`,[operatorId])).rows;
 }
 export async function purgeAgentCalls(days:number):Promise<number>{
+  await reviewDatabase().query("DELETE FROM veilcall_bookings WHERE demo AND created_at<now()-$1*interval '1 day'",[days]);
   return (await reviewDatabase().query("DELETE FROM veilcall_ai_calls WHERE created_at<now()-$1*interval '1 day'",[days])).rowCount??0;
 }

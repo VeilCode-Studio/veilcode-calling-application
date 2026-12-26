@@ -1,13 +1,20 @@
-import {agentGreeting,type AgentConfig,type AgentTurn} from '@/lib/agent-values';
+import {agentGreeting,agentHints,agentVoices,demoGreeting,demoLabel,type AgentConfig,type AgentStage,type AgentTurn} from '@/lib/agent-values';
 import type {AgentPart} from '@/lib/agent-brain';
 import type {RunAction} from '@/lib/agent-actions';
 
+interface Persona {config:AgentConfig;run?:RunAction}
+// A caller can always leave a demonstration, even if the AI misses the request.
+export function wantsBack(heard:string,host:AgentConfig):boolean{
+  const plain=(value:string)=>value.toLowerCase().replace(/[^\p{L}\p{N} ]/gu,'').replace(/\s+/g,' ').trim(),text=` ${plain(heard)} `;
+  return / (take|bring|put|send) me back /.test(text)||/ (stop|end|exit|leave|finish|quit) (the |this )?(demo|demonstration) /.test(text)
+    ||[host.name,host.business].map(plain).filter(Boolean).some(name=>[`back to ${name}`,`speak to ${name}`,`talk to ${name}`,`speak with ${name}`,`talk with ${name}`].some(phrase=>text.includes(` ${phrase} `)));
+}
 export interface AgentSessionDeps {
   send:(message:Record<string,unknown>)=>void;
   close:(code:number,reason:string)=>void;
-  open:(callSid:string,token:string)=>Promise<{config:AgentConfig;run?:RunAction}|null>;
+  open:(callSid:string,token:string)=>Promise<(Persona&{demos?:Persona[]})|null>;
   save:(callSid:string,transcript:AgentTurn[])=>Promise<void>;
-  reply:(config:AgentConfig,turns:AgentTurn[],signal:AbortSignal,run?:RunAction)=>AsyncIterable<AgentPart>;
+  reply:(config:AgentConfig,turns:AgentTurn[],signal:AbortSignal,run?:RunAction,stage?:AgentStage)=>AsyncIterable<AgentPart>;
 }
 // Vercel closes the connection when the function reaches 800 seconds, so the
 // agent says goodbye well before that.
@@ -20,6 +27,8 @@ export const speechMs=(text:string)=>Math.min(20000,900+text.length*65);
 export function createAgentSession(deps:AgentSessionDeps){
   let callSid='',config:AgentConfig|null=null,ended=false,nudged=false,ending=false,speaking=false;
   let current:AbortController|null=null,speakingUntil=0,run:RunAction|undefined;
+  // The agent that answered, the demonstrations it can offer, and where the current one began.
+  let main:Persona|null=null,demos:Persona[]=[],demoFrom:number|null=null;
   // Something being saved, such as a booking. It always finishes and is always
   // recorded, even if the caller interrupts or hangs up.
   let acting:Promise<void>=Promise.resolve();
@@ -48,12 +57,31 @@ export function createAgentSession(deps:AgentSessionDeps){
     const close=()=>{void save().then(()=>{if(ended)return;stop();deps.send({type:'end',handoffData:JSON.stringify({reason})});});};
     later(close,Math.max(0,speakingUntil-Date.now()));
   }
+  // Moves the call to a demonstration, or back. Text sent after the new voice is
+  // spoken with it, while anything already sent keeps the old one.
+  function change(next:Persona,demo:boolean){
+    const label=demo?demoLabel(next.config):demoLabel(config!);
+    add('action',demo?`Demo started: ${label}`:`Demo ended: ${label}`).result=demo?'The caller is now talking to a made-up business.':'The demonstration is over. The caller is back with you. Nothing booked in it was real.';
+    config=next.config;run=next.run;demoFrom=demo?turns.length:null;
+    const voice=agentVoices[config.voice]??agentVoices.aoede;
+    deps.send({type:'config',language:{code:'en-US',ttsProvider:voice.provider,voice:voice.voice,hints:agentHints(config)}});
+    say(demo?demoGreeting(config):`Hi, it's ${config.name} from ${config.business} again. That was the demonstration. What did you think?`);
+    watchSilence();
+  }
   function stop(){ended=true;current?.abort();for(const timer of timers)clearTimeout(timer);timers.clear();}
 
+  async function leaveDemo(){
+    stopReply();
+    const controller=current=new AbortController();
+    // A booking in progress is recorded before the switch.
+    await acting;
+    if(controller.signal.aborted||ended||demoFrom===null)return;
+    current=null;say('Of course. Taking you back now.');change(main!,false);
+  }
   async function respond(){
     stopReply();
     const controller=current=new AbortController();
-    let turn:AgentTurn|null=null,action:string|null=null,started=0,words='';
+    let turn:AgentTurn|null=null,action:string|null=null,demo:{label:string|null}|null=null,started=0,words='';
     const act:RunAction|undefined=run&&((name,input)=>{
       const doing=run!(name,input);
       acting=acting.then(async()=>{
@@ -64,18 +92,24 @@ export function createAgentSession(deps:AgentSessionDeps){
       if(!controller.signal.aborted&&!ended)endSpeech();
       return acting.then(()=>doing);
     });
+    const stage:AgentStage=demoFrom===null?{demos:[...new Set(demos.map(item=>demoLabel(item.config)))]}:{demoOf:{name:main!.config.name,business:main!.config.business}};
     try{
       // An action from an interrupted reply finishes first, so this reply knows about it.
       await acting;
       if(controller.signal.aborted||ended)return;
-      for await(const part of deps.reply(config!,turns.slice(),controller.signal,act)){
+      for await(const part of deps.reply(config!,turns.slice(demoFrom??0),controller.signal,act,stage)){
         if(controller.signal.aborted||ended)return;
         if(part.type==='action'){action=part.action;continue;}
+        if(part.type==='demo'){demo=part;continue;}
         if(!turn){turn=add('agent','');started||=Date.now();}
         speaking=true;turn.text+=part.token;words+=part.token;deps.send({type:'text',token:part.token,last:false});
       }
       if(controller.signal.aborted||ended)return;
       if(words){stopReply();spoke(words,started);void save();}
+      if(demo){
+        const next=demo.label===null?main!:demos.find(item=>demoLabel(item.config)===demo!.label);
+        if(next){if(!words)say(demo.label===null?'Let me take you back.':'Sure, switching you over now.');change(next,demo.label!==null);return;}
+      }
       if(action==='transfer_to_person'){if(!words)say('Of course. One moment while I connect you.');finish('person');return;}
       if(action==='end_call'){if(!words)say('Thanks for calling. Goodbye.');finish('done');return;}
       if(!words)say("Sorry, I didn't catch that. Could you say it again?");
@@ -97,7 +131,7 @@ export function createAgentSession(deps:AgentSessionDeps){
     const call=await deps.open(sid,token);
     if(ended)return;
     if(!call){stop();deps.close(1008,'Unknown call');return;}
-    callSid=sid;config=call.config;run=call.run;
+    callSid=sid;main=call;demos=call.demos??[];config=call.config;run=call.run;
     // Twilio speaks the greeting itself; it is recorded here so the AI knows it was said.
     const greeting=agentGreeting(config);add('agent',greeting);spoke(greeting);void save();watchSilence();
     later(()=>{stopReply();say("I'm sorry, we've reached the time limit for this call. Please call back and we'll carry on. Goodbye.");finish('limit');},maxCallMs);
@@ -115,6 +149,7 @@ export function createAgentSession(deps:AgentSessionDeps){
       const last=turns.at(-1);
       // A caller who pauses mid-sentence sends two prompts; treat them as one turn.
       if(last?.role==='caller')last.text+=` ${heard}`;else add('caller',heard);
+      if(demoFrom!==null&&wantsBack(heard,main!.config)){void leaveDemo();return;}
       void save();void respond();
     }else if(message.type==='interrupt'){
       stopReply();

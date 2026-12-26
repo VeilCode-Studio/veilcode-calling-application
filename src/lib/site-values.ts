@@ -1,4 +1,5 @@
 import {agentFieldLimits,parseAgentConfig,productFieldLimits,type AgentConfig,type AgentProduct} from '@/lib/agent-values';
+import {isStarterBookings} from '@/lib/agent-templates';
 import {bookingLimits,openingHours,validTime,validTimezone,type BookingHours} from '@/lib/booking-values';
 
 // What was found on a business's website, and how the owner's choices are added
@@ -63,7 +64,7 @@ export function siteChoices(config:AgentConfig,site:SiteSuggestion):SiteChoice[]
       detail:service.minutes?`${service.minutes} minutes`:`Length not found, so it starts at ${defaultMinutes} minutes. Check it.`});
   });
   // Untouched booking settings hold placeholder hours, which are safe to replace.
-  const fresh=bookings.mode==='off'&&!bookings.services.length;
+  const fresh=(bookings.mode==='off'&&!bookings.services.length)||isStarterBookings(bookings);
   if(site.hours&&JSON.stringify(site.hours)!==JSON.stringify(bookings.hours))choices.push({key:'hours',group:'Bookings',label:'Opening hours',detail:`${openingHours({...bookings,hours:site.hours})}.${fresh?'':' Replaces your current hours.'}`,checked:fresh});
   if(site.timezone&&site.timezone!==bookings.timezone)choices.push({key:'timezone',group:'Bookings',label:'Time zone',detail:`${site.timezone.replaceAll('_',' ')}, worked out from the address.${fresh?'':` Replaces ${bookings.timezone.replaceAll('_',' ')}.`}`,checked:fresh});
   return choices;

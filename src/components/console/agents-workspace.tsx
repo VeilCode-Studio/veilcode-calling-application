@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useState} from 'react';
+import {useCallback,useEffect,useId,useState} from 'react';
 import {Bot,CircleAlert,Globe,Plus,Save,Trash2,UploadCloud} from 'lucide-react';
 import {Alert,AlertDescription,AlertTitle} from '@/components/ui/alert';
 import {AlertDialog,AlertDialogAction,AlertDialogCancel,AlertDialogContent,AlertDialogDescription,AlertDialogFooter,AlertDialogHeader,AlertDialogTitle,AlertDialogTrigger} from '@/components/ui/alert-dialog';
@@ -15,7 +15,10 @@ import {AgentPractice} from '@/components/console/agent-practice';
 import {AgentWebsiteDialog,type WebsiteResult} from '@/components/console/agent-website';
 import {AgentVersions} from '@/components/console/agent-versions';
 import {WorkspaceSkeleton} from '@/components/console/workspace-skeleton';
-import {agentLimits,agentTemplates,answerModes,type AgentConfig,type AgentLesson,type AgentRecord,type AnswerMode} from '@/lib/agent-values';
+import {Switch} from '@/components/ui/switch';
+import {Label} from '@/components/ui/label';
+import {allTemplates,templateGroups,type AgentTemplate} from '@/lib/agent-templates';
+import {agentLimits,answerModes,type AgentConfig,type AgentLesson,type AgentRecord,type AnswerMode} from '@/lib/agent-values';
 import './agents-workspace.css';
 
 async function call<T>(url:string,method='GET',body?:unknown):Promise<T>{
@@ -68,6 +71,7 @@ export function AgentsWorkspace({available}:{available:boolean}){
   const save=()=>run('save',async()=>{await saveIfNeeded();});
   const publish=()=>run('publish',async()=>{const saved=await saveIfNeeded();replace((await call<{agent:AgentRecord}>(`/api/agents/${saved.id}`,'POST',{action:'publish',revision:saved.revision})).agent);});
   const answer=(mode:AnswerMode)=>run('answer',async()=>{setAgents((await call<{agents:AgentRecord[]}>(`/api/agents/${agent!.id}`,'POST',{action:'answer',mode})).agents);});
+  const offer=(demo:boolean)=>run('demo',async()=>{replace((await call<{agent:AgentRecord}>(`/api/agents/${agent!.id}`,'POST',{action:'demo',demo})).agent);});
   const create=(template:AgentConfig)=>run('create',async()=>{
     const {agent:made}=await call<{agent:AgentRecord}>('/api/agents','POST',{config:template});
     setAgents(items=>[...items,made]);setSelected(made.id);setCreating(false);
@@ -92,7 +96,7 @@ export function AgentsWorkspace({available}:{available:boolean}){
       <aside className="agents-panel agents-list" aria-label="Agents"><ul>{agents.map(item=>{const draft=edits[item.id]??item.draft;return <li key={item.id}>
         <button type="button" data-active={item.id===selected} aria-current={item.id===selected||undefined} onClick={()=>setSelected(item.id)}>
           <span className="agents-avatar"><Bot size={18} aria-hidden="true"/></span><span className="agents-list-text"><strong>{draft.name||'Unnamed'}</strong><span>{draft.role||'No role yet'}</span></span>
-          {item.answerMode!=='off'&&<Badge variant="success">On calls</Badge>}
+          {item.answerMode!=='off'?<Badge variant="success">On calls</Badge>:item.demo&&<Badge variant="info">Demo</Badge>}
         </button></li>;})}</ul></aside>
       {agent&&config&&<section className="agents-panel agents-detail" aria-label={`${config.name} settings`}>
         <header className="agents-head">
@@ -106,6 +110,8 @@ export function AgentsWorkspace({available}:{available:boolean}){
         <div className="agents-answering"><div><strong id="answering-label">Phone calls</strong><p>{agent.publishedVersion===null?'Publish the agent first, then choose which calls it answers.':mode.detail}</p></div>
           <Select value={agent.answerMode} disabled={!!busy||agent.publishedVersion===null} onValueChange={value=>void answer(value as AnswerMode)}><SelectTrigger aria-labelledby="answering-label"><SelectValue/></SelectTrigger>
             <SelectContent>{answerModes.map(item=><SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
+        <div className="agents-answering agents-offer"><div><Label htmlFor="agent-demo">Offer as a demo</Label><p id="agent-demo-detail">{agent.publishedVersion===null?'Publish the agent first.':'The agent answering your calls can let callers try this one on the same call. Callers hear that the business is made up.'}</p></div>
+          <Switch id="agent-demo" aria-describedby="agent-demo-detail" checked={agent.demo} disabled={!!busy||(agent.publishedVersion===null&&!agent.demo)} onCheckedChange={value=>void offer(value)}/></div>
         <Tabs key={agent.id} defaultValue="persona" className="agents-tabs">
           <div className="agents-tab-scroll"><TabsList><TabsTrigger value="persona">Persona</TabsTrigger><TabsTrigger value="products">Products <span>{config.products.length}</span></TabsTrigger><TabsTrigger value="lessons">Lessons <span>{config.lessons.length}</span></TabsTrigger><TabsTrigger value="bookings">Bookings</TabsTrigger><TabsTrigger value="practice">Practice</TabsTrigger><TabsTrigger value="calls">Calls</TabsTrigger><TabsTrigger value="versions">Versions</TabsTrigger></TabsList></div>
           <TabsContent value="persona"><PersonaEditor config={config} onChange={edit}/>
@@ -123,11 +129,18 @@ export function AgentsWorkspace({available}:{available:boolean}){
       </section>}
     </div>}
     {importing&&agent&&config&&<AgentWebsiteDialog key={agent.id} config={config} onRead={from=>call<WebsiteResult>('/api/agents/website','POST',from)} onApply={edit} onClose={()=>setImporting(false)}/>}
-    <Dialog open={creating} onOpenChange={setCreating}><DialogContent className="agents-dialog"><DialogHeader><DialogTitle>New agent</DialogTitle><DialogDescription>Pick a starting point. You can then fill in the business from its website.</DialogDescription></DialogHeader><TemplatePicker busy={!!busy} onPick={create}/></DialogContent></Dialog>
+    <Dialog open={creating} onOpenChange={setCreating}><DialogContent className="agents-dialog agents-new"><DialogHeader><DialogTitle>New agent</DialogTitle><DialogDescription>Pick a starting point. You can then fill in the business from its website.</DialogDescription></DialogHeader><TemplatePicker busy={!!busy} onPick={create}/></DialogContent></Dialog>
   </div>;
 }
 function TemplatePicker({busy,onPick}:{busy:boolean;onPick:(config:AgentConfig)=>void}){
-  return <div className="agents-templates">{agentTemplates.map(item=><button key={item.key} type="button" disabled={busy} onClick={()=>onPick(item.config)}><Bot size={20} aria-hidden="true"/><strong>{item.label}</strong><span>{item.detail}</span></button>)}</div>;
+  const [sample,setSample]=useState(false),id=useId();
+  const pick=(item:AgentTemplate)=>{
+    if(sample)return onPick(item.sample!);
+    const {bookings}=item.config,timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+    onPick(bookings.mode==='off'||!timezone?item.config:{...item.config,bookings:{...bookings,timezone}});
+  };
+  return <div className="agents-picker"><div className="agents-sample"><div><Label htmlFor={id}>Create a made-up demo business</Label><p>Comes with a name, prices and answers, ready to show callers what an agent can do.</p></div><Switch id={id} checked={sample} onCheckedChange={setSample}/></div>
+    <div className="agents-picker-list">{templateGroups.map(group=>{const items=allTemplates.filter(item=>item.group===group&&(!sample||item.sample));return items.length>0&&<section key={group}><h3>{group}</h3><div className="agents-templates">{items.map(item=><button key={item.key} type="button" disabled={busy} onClick={()=>pick(item)}><strong>{item.label}</strong><span>{sample?item.sample!.business:item.detail}</span></button>)}</div></section>;})}</div></div>;
 }
 function Title({action}:{action?:React.ReactNode}){
   return <div className="history-title"><div><p className="dialer-eyebrow"><span className="dialer-blink"/> VEILCALL / AI AGENTS</p><h1>AI agents</h1><p>Give an agent a role and teach it your products. Practise with it, correct it, then let it answer your calls.</p></div>{action}</div>;

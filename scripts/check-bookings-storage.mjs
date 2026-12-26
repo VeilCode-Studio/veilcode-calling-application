@@ -21,7 +21,7 @@ const agents=loadModule('../src/lib/agent-store.ts',deps),store=loadModule('../s
 const call=()=>'CA'+randomBytes(16).toString('hex');
 try{
   const setup=await pool.connect();await setup.query(`CREATE SCHEMA ${schema}`);setup.release();
-  for(const file of ['001_call_reviews.sql','014_inbound_calls.sql','025_ai_agents.sql','026_bookings.sql','026_bookings.sql'])await database.query(await readFile(new URL('../migrations/'+file,import.meta.url),'utf8'));
+  for(const file of ['001_call_reviews.sql','014_inbound_calls.sql','025_ai_agents.sql','026_bookings.sql','026_bookings.sql','027_agent_demos.sql','027_agent_demos.sql'])await database.query(await readFile(new URL('../migrations/'+file,import.meta.url),'utf8'));
   const owner='owner',agent=await agents.createAgent(owner,{...values.agentTemplates[0].config,business:'Fixture'}),start=new Date(Date.now()+864e5),end=new Date(start.getTime()+36e5);
   const input=(patch={})=>({operatorId:owner,agentId:agent.id,business:'Fixture',callSid:null,service:'Cut',minutes:60,timezone:'Europe/London',customerName:'Ana',phone:'+447700900123',callerPhone:'+447700900123',details:[],source:'ai',requestKey:null,...patch});
   for(const capacity of [1,3]){
@@ -52,6 +52,10 @@ try{
   await database.query("UPDATE veilcall_ai_agent_versions SET config=config-'bookings'");
   const reserved=await agents.reserveAgentCall(sid,owner,'always'),opened=await agents.openAgentCall(sid,reserved.token);
   assert.equal(reserved.config.bookings.mode,'off');assert.equal(opened.config.bookings.mode,'off');assert.deepEqual([opened.operatorId,opened.agentId,opened.callerPhone],[owner,agent.id,'+447700900123']);
+  const guest=await agents.createAgent(owner,{...values.agentTemplates[0].config,business:'Demo'}),shown=await store.addRequest(input({agentId:guest.id,callSid:sid,demo:true,requestKey:'demo'}),'soon');
+  assert.equal(shown.demo,true,'a demo booking is marked, and does not use up the real agent\'s limit');
+  await database.query("UPDATE veilcall_bookings SET created_at=now()-interval '31 days'");await agents.purgeAgentCalls(30);
+  await assert.rejects(store.getBooking(owner,shown.id),/not found/);assert.ok(await store.getBooking(owner,request.id),'real bookings are kept');
   const before=(await store.listBookings(owner,'upcoming')).length;await agents.deleteAgent(owner,agent.id);assert.equal((await store.listBookings(owner,'upcoming')).length,before,'bookings outlive a deleted agent');
   console.log('Bookings storage check passed: races, repeats, moves, cancellations, ownership, limits and older versions. The temporary schema was dropped.');
 }finally{

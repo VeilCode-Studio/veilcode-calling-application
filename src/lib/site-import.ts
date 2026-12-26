@@ -19,7 +19,7 @@ Write in plain English, in short sentences that are easy to say aloud.
 - business: the trading name only.
 - about.summary: what the business does, who it serves, address, areas covered, phone, email, parking and policies such as cancellation. about.price: general charges such as a call-out fee. about.benefits: why customers choose it. about.faqs: common questions with answers.
 - products: up to 8 of the main products, services or groups of services, most important first. price: as written on the website, with its currency. Put many small items, such as a menu, together in one entry.
-- services: things a customer could book a time for, such as "Haircut" or "Boiler service". minutes: only when the website states the length. Leave the list empty if nothing can be booked.
+- services: things a customer could book a time for, such as "Haircut" or "Boiler service". Include each one here even when it is already in products. minutes: only when the website states the length. Leave the list empty if nothing can be booked.
 - hours: one entry for each open day. day: 0 is Sunday and 6 is Saturday. Times in 24-hour HH:MM. If a day has two opening periods, give two entries.
 - timezone: the IANA name for the address, or null if there is no address.
 Do not include names or contact details of private individuals, such as people in reviews.`;

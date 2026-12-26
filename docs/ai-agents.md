@@ -21,6 +21,19 @@ If the agent cannot start, the call rings the browser as usual.
 - **Lessons:** press **Correct** on any reply, in practice or in a real transcript, to save what the agent should do instead.
 - **Versions:** edits stay in a draft. Publishing creates a numbered version, and calls only use published versions.
 
+## Business setups
+
+**New agent** offers three general roles and 11 business setups: clinic, salon, barbershop, plumbing, electrical, heating and cooling, handyman, property, restaurant, hotel and tours. Each brings a role, rules, services, opening hours and the details to collect. Hotels and tours take requests; the rest book on the call. They live in `src/lib/agent-templates.ts`.
+
+Clinics give no medical advice. The home repair setups deal with danger, such as a gas smell or sparks, before anything else. Every agent sends callers in danger to their local emergency number first.
+
+## Demos on a call
+
+1. In **New agent**, turn on **Create a made-up demo business**, pick one and publish it.
+2. Turn on **Offer as a demo**.
+
+The agent answering calls can then switch the caller to that business, with its own voice and bookings, on the same call. The demo opens by saying that the business is made up. The caller can ask to go back at any time, and a demo cannot hang up or transfer the call. Demo bookings are marked as demos and deleted with the transcripts.
+
 ## Bookings
 
 Turn bookings on in the agent's **Bookings** tab, with services, opening hours, time zone and any details to collect.
@@ -46,7 +59,7 @@ VeilCall does not message the customer when you confirm, move or cancel a bookin
 ## Setup
 
 1. Accept Twilio's AI/ML addendum in the Console, under Voice > Settings.
-2. Run `npm run db:migrate` (migrations `025_ai_agents.sql` and `026_bookings.sql`).
+2. Run `npm run db:migrate` (migrations `025_ai_agents.sql`, `026_bookings.sql` and `027_agent_demos.sql`).
 3. Set `OPENAI_API_KEY` and `AI_AGENTS_ENABLED=true`. `OPENAI_AGENT_MODEL` is optional.
 4. Deploy to Vercel. The WebSocket does not run under `next dev`.
 
@@ -58,4 +71,4 @@ English only. Agents do not make outbound calls. ConversationRelay and model cha
 
 ## Checks
 
-`npm test` covers the agent in `tests/ai-agents.test.mjs` and bookings in `tests/bookings.test.mjs`. `scripts/check-ai-agents-storage.mjs` tests storage against an isolated database and rolls everything back. `scripts/check-bookings-storage.mjs` tests bookings there, including simultaneous callers, in a temporary schema that it drops.
+`npm test` covers the agent in `tests/ai-agents.test.mjs` bookings in `tests/bookings.test.mjs`, and setups and demos in `tests/agent-demos.test.mjs`. `scripts/check-ai-agents-storage.mjs` tests storage against an isolated database and rolls everything back. `scripts/check-bookings-storage.mjs` tests bookings there, including simultaneous callers, in a temporary schema that it drops.

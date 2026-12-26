@@ -3,7 +3,7 @@ import http from 'node:http';
 import test from 'node:test';
 import {loadModule} from './support/load-typescript.mjs';
 const booking=loadModule('../src/lib/booking-values.ts'),values=loadModule('../src/lib/agent-values.ts',{'@/lib/booking-values':booking});
-const site=loadModule('../src/lib/site-values.ts',{'@/lib/agent-values':values,'@/lib/booking-values':booking});
+const templates=loadModule('../src/lib/agent-templates.ts',{'@/lib/agent-values':values,'@/lib/booking-values':booking}),site=loadModule('../src/lib/site-values.ts',{'@/lib/agent-values':values,'@/lib/agent-templates':templates,'@/lib/booking-values':booking});
 const reader=loadModule('../src/lib/site-reader.ts',{'server-only':{}});
 const config={...values.agentTemplates[1].config};
 const week=[1,2,3,4,5].map(day=>({day,open:'08:00',close:'18:00'}));
